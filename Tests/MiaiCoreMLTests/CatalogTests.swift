@@ -19,7 +19,9 @@ struct TestCatalog {
         let file = "Miai-\(id)-\(version)-\(precision.rawValue)-\(digest.prefix(12)).aar"
         return MiaiDownload(modelID: id, contract: contract, precision: precision, variant: variant,
                             version: version, filename: file, byteCount: bytes,
-                            sha256: digest, checkpointSHA256: checkpoint)
+                            sha256: digest, checkpointSHA256: checkpoint,
+                            displayName: "Test " + id, source: .init(name: "Test", url: URL(string: "https://github.com/nanomena/mikiri")!),
+                            players: variant.players)
     }
 
     func signed(_ items: [MiaiDownload], _ revision: UInt64 = 1, schema: Int = 1,
@@ -201,7 +203,7 @@ final class CatalogTests: XCTestCase {
         }
         let invalid = try [
             c.signed([], 2), c.signed([ok], 0), c.signed([ok], 2, schema: 2),
-            c.signed([ok], 2, sdk: "0.1.2"), c.signed([ok], 2, sdk: "0.10.0"),
+            c.signed([ok], 2, sdk: "0.2.1"), c.signed([ok], 2, sdk: "0.10.0"),
             c.signed([ok], 2, sdk: "0.1"), c.signed([ok, ok], 2),
             c.signed([ok, c.item("3P")], 2), c.signed([ok, c.item("new", contract: 2)], 2),
             c.signed([ok, c.item(version: "2612")], 2),

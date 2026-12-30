@@ -71,6 +71,17 @@ public final class MiaiModelStore: Sendable {
         }
     }
 
+    private func readReceipt(_ url: URL) throws -> Receipt {
+        let saved = try JSONDecoder().decode(Receipt.self, from: Data(contentsOf: url))
+        let signed = try saved.source.verify(key: key)
+        guard let original = signed.models.first(where: { $0.id == saved.download.id }),
+              original == saved.download || (saved.download.legacy && original.sameAsset(as: saved.download))
+        else { throw MiaiError.damaged }
+        // SDK 0.1.1 drops unknown fields when writing a receipt. Restore only
+        // authenticated metadata, never a local label or a different asset.
+        return Receipt(download: original, source: saved.source, files: saved.files)
+    }
+
     private func receipt(_ item: MiaiDownload) throws -> Receipt {
         guard MiaiDownload.validID(item.modelID) else { throw MiaiError.unsafeDirectory }
         let current = active(item)
@@ -81,9 +92,8 @@ public final class MiaiModelStore: Sendable {
         let url = current.appendingPathComponent("receipt.json")
         let type = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
         guard type.isRegularFile == true, (type.fileSize ?? .max) < 4_000_000,
-              let info = try? JSONDecoder().decode(Receipt.self, from: Data(contentsOf: url)),
+              let info = try? readReceipt(url),
               info.download.id == item.id, !info.files.isEmpty,
-              (try? info.source.verify(key: key).models.contains(info.download)) == true,
               (try? requireDirectory(current.appendingPathComponent("Network.mlmodelc"))) != nil
         else { throw MiaiError.damaged }
         return info
@@ -102,10 +112,10 @@ public final class MiaiModelStore: Sendable {
             guard (try? requireDirectory(current)) != nil,
                   let type = try? record.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
                   type.isRegularFile == true, type.isSymbolicLink == false, (type.fileSize ?? .max) < 4_000_000,
-                  let info = try? JSONDecoder().decode(Receipt.self, from: Data(contentsOf: record)),
+                  let info = try? readReceipt(record),
                   info.download.id == name, (try? requireOwned(parent, by: info.download)) != nil,
                   (try? requireOwned(current, by: info.download)) != nil,
-                  (try? info.source.verify(key: key).models.contains(info.download)) == true else { return nil }
+                  !info.files.isEmpty else { return nil }
             return info
         }.sorted { $0.download.id < $1.download.id }
     }
@@ -161,24 +171,27 @@ public final class MiaiModelStore: Sendable {
         try model.smokeTest()
     }
 
-    /// Hash the installed files and run one CPU prediction. Call off the main actor.
-    public func status(_ item: MiaiDownload) -> MiaiStatus {
+    public func status(_ item: MiaiDownload) -> MiaiStatus { inspect(item).status }
+
+    /// Hash and predict once. Only return a descriptor if the installed bytes work.
+    public func inspect(_ item: MiaiDownload) -> MiaiInstallation {
         do {
             let parent = try parentFolder(item.modelID)
-            guard fs.fileExists(atPath: parent.path) else { return .notInstalled }
+            guard fs.fileExists(atPath: parent.path) else { return .init(.notInstalled) }
             try checkRoot()
             let lease = try Lease(parent, exclusive: false)
             defer { lease.release() }
             let info = try receipt(item)
             try checkInstallation(info, in: active(item))
             let installed = info.download
-            if installed != item {
-                return .updateAvailable(installed: installed.version, available: item.version)
+            if installed.sameAsset(as: item) {
+                let authenticated = cachedCatalog?.models.contains(item) == true
+                return .init(.installed(version: installed.version), authenticated ? item : installed)
             }
-            return .installed(version: installed.version)
-        } catch MiaiError.notInstalled { return .notInstalled }
-        catch MiaiError.busy { return .busy }
-        catch { return .damaged }
+            return .init(.updateAvailable(installed: installed.version, available: item.version), installed)
+        } catch MiaiError.notInstalled { return .init(.notInstalled) }
+        catch MiaiError.busy { return .init(.busy) }
+        catch { return .init(.damaged) }
     }
 
     /// Owned entries without a usable receipt or a current listing. No guessed URLs.
@@ -229,13 +242,14 @@ public final class MiaiModelStore: Sendable {
         let current = active(item)
         try info.check(in: current)
         let network = current.appendingPathComponent("Network.mlmodelc")
-        let model = try MiaiModel(compiled: network, descriptor: info.download, hardware: hardware,
+        let loaded = info.download.sameAsset(as: item) ? item : info.download
+        let model = try MiaiModel(compiled: network, descriptor: loaded, hardware: hardware,
                              allowFallback: allowFallback, reloadCPU: { [self] in
             // Reopen only this exact revision. Another process may have updated
             // or removed the model while the session was in use.
             let lease = try Lease(folder(item), exclusive: false)
             defer { lease.release() }
-            guard try receipt(item).download == info.download else { throw MiaiError.wrongModel }
+            guard try receipt(item).download.sameAsset(as: info.download) else { throw MiaiError.wrongModel }
             try info.check(in: current)
             return try MiaiModel.load(network, hardware: .cpuOnly)
         })
@@ -255,6 +269,7 @@ public final class MiaiModelStore: Sendable {
 
     @discardableResult
     public func install(_ item: MiaiDownload, from localFolder: URL? = nil,
+                        redownload: Bool = false,
                         progress: @escaping Progress = { _ in }) async throws -> MiaiDownload {
         guard let verified = currentCatalog(), verified.catalog.models.contains(item) else {
             throw MiaiError.catalogChanged
@@ -281,7 +296,7 @@ public final class MiaiModelStore: Sendable {
         let replacing = fs.fileExists(atPath: current.path)
         if replacing {
             try requireOwned(current, by: item)
-            if let saved = try? receipt(item), saved.download == item,
+            if !redownload, let saved = try? receipt(item), saved.download.sameAsset(as: item),
                (try? checkInstallation(saved, in: current)) != nil {
                 let catalogLock = try Lease(directory, exclusive: false)
                 defer { catalogLock.release() }
@@ -353,9 +368,8 @@ public final class MiaiModelStore: Sendable {
         let url = current.appendingPathComponent("receipt.json")
         guard let meta = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
               meta.isRegularFile == true, meta.isSymbolicLink == false, (meta.fileSize ?? .max) < 4_000_000,
-              let saved = try? JSONDecoder().decode(Receipt.self, from: Data(contentsOf: url)),
+              let saved = try? readReceipt(url),
               saved.download.id == id,
-              (try? saved.source.verify(key: key).models.contains(saved.download)) == true,
               (try? requireManagedTree(current, by: saved.download)) != nil,
               let files = try? Receipt.inventory(current) else { return true }
         return !Set(files.keys).isSubset(of: saved.files.keys)

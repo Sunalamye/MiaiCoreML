@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 public struct MiaiCatalog: Codable, Sendable, Equatable {
-    public static let sdkVersion = "0.1.1"
+    public static let sdkVersion = "0.2.0"
     public static let endpoint = URL(string: "https://raw.githubusercontent.com/Sunalamye/MiaiCoreML/main/catalog/")!
     static let releaseRoot = URL(string: "https://github.com/Sunalamye/MiaiCoreML/releases/download/")!
     static let verificationKey = Data(base64Encoded: "X/ru2px9P9pHroFInruGXWw1hW3AidSBelo5kBgcFvg=")!
@@ -26,6 +26,7 @@ public struct MiaiCatalog: Codable, Sendable, Equatable {
         guard revision > 0, (1...256).contains(models.count),
               Set(models.map({ $0.modelID.lowercased() })).count == models.count else { throw MiaiError.invalidCatalog }
         for model in models {
+            try model.validateMetadata(revision: revision)
             guard MiaiDownload.validID(model.modelID),
                   model.version.range(of: #"\A[1-9][0-9]{0,11}\z"#, options: .regularExpression) != nil,
                   (1...1_073_741_824).contains(model.byteCount),

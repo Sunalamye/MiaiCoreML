@@ -66,7 +66,8 @@ final class InstallationTests: XCTestCase {
         let catalog = try await store.refreshCatalog(from: fixtures)
         XCTAssertEqual(catalog.models.count, 3)
         XCTAssertEqual(catalog.revision, 2)
-        XCTAssertEqual(catalog.minSDK, MiaiCatalog.sdkVersion)
+        XCTAssertEqual(catalog.minSDK, "0.1.1")
+        XCTAssertEqual(MiaiCatalog.sdkVersion, "0.2.0")
         XCTAssertEqual(Set(catalog.models.map(\.variant)), Set(MiaiVariant.allCases))
         let item = try await store.install(.threePlayer, from: fixtures)
         let absent = c.directory.appendingPathComponent("absent")
@@ -145,7 +146,10 @@ final class InstallationTests: XCTestCase {
         XCTAssertEqual(store.status(item), .installed(version: "2613"))
         XCTAssertNil(try store.remove(item))
         XCTAssertEqual(store.status(item), .notInstalled)
-        let another = try XCTUnwrap(assets.models.first { $0.modelID == "4p" })
+        var another = try XCTUnwrap(assets.models.first { $0.modelID == "4p" })
+        another.displayName = "Four"
+        another.source = another.info.source
+        another.players = 4
         _ = try store.accept(c.signed([another], 3))
         try await store.install(another, from: fixtures)
         _ = try store.accept(c.signed([c.item("future")], 4))

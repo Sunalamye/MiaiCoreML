@@ -1,7 +1,6 @@
 import MiaiCoreML
 import SwiftUI
 
-/// Use the host view's language override, including in a sheet with its own locale.
 enum ModelLabels {
     static func text(_ key: String, locale: Locale) -> String {
         String(localized: LocalizedStringResource(String.LocalizationValue(stringLiteral: key),
@@ -9,30 +8,27 @@ enum ModelLabels {
     }
 }
 
-/// Shows the signed cache first. Only a download, update or repair button transfers weights.
+/// The host shares its library with the outer model pickers. Opening this page
+/// refreshes metadata only. Each transfer must originate in a row action.
 @MainActor
 public struct MiaiModelSettings: View {
     @Environment(\.locale) private var locale
-    @StateObject private var state: DownloadState
+    @ObservedObject private var state: MiaiLibrary
     @State private var removing: String?
-    private let onUse: (@MainActor (MiaiDownload) -> Void)?
+    @State private var details: MiaiDownload?
+    private let preferred: Set<String>
+    private let loaded: MiaiModelInfo?
     private let onRemove: @MainActor (String) -> Void
 
-    public init(store: MiaiModelStore, modelID: String = MiaiVariant.fourPlayer.rawValue,
-                onUse: (@MainActor (MiaiDownload) -> Void)? = nil,
+    public init(library: MiaiLibrary, preferred: Set<String> = [], loaded: MiaiModelInfo? = nil,
                 onRemove: @escaping @MainActor (String) -> Void = { _ in }) {
-        _state = StateObject(wrappedValue: DownloadState(store: store, modelID: modelID))
-        self.onUse = onUse
+        self.state = library
+        self.preferred = preferred
+        self.loaded = loaded
         self.onRemove = onRemove
     }
 
     private func label(_ key: String) -> String { ModelLabels.text(key, locale: locale) }
-
-    private var origin: URL {
-        let releases = URL(string: "https://github.com/nanomena/mikiri/releases")!
-        guard let item = state.item else { return releases }
-        return releases.appending(path: "tag/v\(item.version)")
-    }
 
     public var body: some View {
         Form {
@@ -42,159 +38,181 @@ public struct MiaiModelSettings: View {
                 } else {
                     Button(label("retry")) { Task { await state.refreshCatalog() } }
                         .accessibilityIdentifier("miai-refresh")
-                        .disabled(state.working)
                 }
-                if state.refreshFailed || state.models.isEmpty {
-                    Text(label(state.models.isEmpty ? "empty" : "cached"))
+                if state.refreshFailed || (state.assets.isEmpty && !state.refreshing) {
+                    Text(label(state.assets.isEmpty ? "empty" : "cached"))
                         .foregroundStyle(.secondary)
                 }
-                ForEach(state.assets) { file in
-                    Button { state.select(file.modelID) } label: {
-                        HStack {
-                            Image(systemName: state.modelID == file.modelID ? "checkmark.circle.fill" : "circle")
-                            Text("Miai \(file.modelID)")
-                            Spacer()
-                            Text(description(state.statuses[file.id])).foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(state.working)
-                    .accessibilityIdentifier("miai-model-" + file.modelID)
-                }
-            } header: {
-                Text(label("catalog"))
-            } footer: {
-                Text(label("automaticHelp"))
-            }
-            if let item = state.item { details(item) }
+            } footer: { Text(label("automaticHelp")) }
+            group(players: 4)
+            group(players: 3)
             if !state.unlisted.isEmpty {
                 Section(label("unlisted")) {
                     ForEach(state.unlisted, id: \.self) { model in
-                        LabeledContent("Miai \(model)") {
+                        LabeledContent(model) {
                             Button(label("remove"), role: .destructive) { removing = model }
-                                .disabled(state.working)
+                                .disabled(state.working(model))
                         }
                     }
                 }
             }
-            if let problem = state.problem {
-                Text(problem).foregroundStyle(.red).textSelection(.enabled)
-            }
-            if let preserved = state.preserved {
-                Text(label("preserved") + " " + preserved.path).textSelection(.enabled)
-            }
-            Section {
-                Picker(label("hardware"), selection: Binding(
-                    get: { state.preferences.hardware }, set: { state.change($0) })) {
-                    ForEach(MiaiHardware.allCases, id: \.self) { hardware in
-                        Text(label(hardware.rawValue)).tag(hardware)
-                    }
+            ForEach(state.problems.keys.sorted(), id: \.self) { id in
+                if let problem = state.problems[id] {
+                    Text(verbatim: name(id) + " · " + problem).foregroundStyle(.red).textSelection(.enabled)
                 }
-                .accessibilityIdentifier("miai-hardware")
-            } header: {
-                Text(label("advanced"))
-            } footer: {
-                Text(label("hardwareHelp"))
             }
-            .disabled(state.working)
+            ForEach(state.backups.keys.sorted(), id: \.self) { id in
+                if let url = state.backups[id] {
+                    Text(label("preserved") + " " + url.path).textSelection(.enabled)
+                }
+            }
             Section {
                 Link("Miai Mahjong by nanomena", destination: URL(string: "https://riichi.miai.moe/")!)
-                Link(label("origin"), destination: origin)
-                Link("Miai Model License 1.0", destination: URL(string: "https://github.com/Sunalamye/MiaiCoreML/blob/main/licenses/MODEL-LICENSE.txt")!)
-                Link(label("conversion"), destination: URL(string: "https://github.com/Sunalamye/MiaiCoreML/blob/main/docs/CONVERSION.md")!)
+                license
             } header: {
                 Text(label("source"))
-            } footer: {
-                Text(label("fairPlay"))
-            }
+            } footer: { Text(label("fairPlay")) }
         }
         .formStyle(.grouped)
-        .onAppear { state.refresh() }
         .task { await state.refreshCatalog() }
-        .onDisappear { state.cancel() }
+        .onDisappear { state.cancelDownloads() }
+        .sheet(item: $details) { item in information(item) }
         .confirmationDialog(label("removePrompt"), isPresented: Binding(
             get: { removing != nil }, set: { if !$0 { removing = nil } }),
             titleVisibility: .visible, presenting: removing) { model in
                 Button(label("remove"), role: .destructive) { state.remove(model, onRemove: onRemove) }
                 Button(label("cancel"), role: .cancel) {}
             } message: { model in
-                Text("Miai \(model)")
+                Text(verbatim: name(model))
             }
     }
 
-    private func details(_ item: MiaiDownload) -> some View {
-        Section {
-            if state.canDownload {
-                LabeledContent(label("size"), value: ByteCountFormatter.string(fromByteCount: item.byteCount,
-                                                                             countStyle: .file))
-            } else {
-                Text(label("unlisted"))
-            }
-            if let progress = state.progress {
-                installation(progress)
-            } else if state.working {
-                ProgressView(label("verifying"))
-            } else if let status = state.status {
-                controls(item, status)
-            }
-        } header: {
-            Text("Miai \(item.modelID) · \(item.version) · FP32")
-        }
-    }
-
-    private func description(_ status: MiaiStatus?) -> String {
-        switch status {
-        case .notInstalled: return label("available")
-        case .busy: return label("busy")
-        case .damaged: return label("damaged")
-        case .installed(let version): return "\(label("installed")) \(version)"
-        case .updateAvailable(let old, let new): return "\(label("update")) \(old) → \(new)"
-        case nil: return label("verifying")
-        }
+    private func name(_ id: String) -> String {
+        state.assets.first { $0.modelID == id }?.info.displayName ?? id
     }
 
     @ViewBuilder
-    private func controls(_ item: MiaiDownload, _ status: MiaiStatus) -> some View {
-        switch status {
-        case .notInstalled:
-            if state.canDownload {
-                Button(label("download")) { state.install() }.accessibilityIdentifier("miai-download")
+    private var license: some View {
+        Link("Miai Model License 1.0", destination: URL(string: "https://github.com/Sunalamye/MiaiCoreML/blob/main/licenses/MODEL-LICENSE.txt")!)
+        Link(label("conversion"), destination: URL(string: "https://github.com/Sunalamye/MiaiCoreML/blob/main/docs/CONVERSION.md")!)
+    }
+
+    private func information(_ item: MiaiDownload) -> some View {
+        let row = state.row(item)
+        return NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("ID", value: item.modelID)
+                    if let installed = row.installed {
+                        LabeledContent(label("installed"), value: installed.info.title)
+                        if installed.info.source != item.info.source {
+                            Link(installed.info.source.name, destination: installed.info.source.url)
+                        }
+                    }
+                    if row.listed {
+                        LabeledContent(label("latest"), value: item.info.title)
+                    }
+                    LabeledContent(label("size"), value: size(item))
+                    Text(verbatim: "SHA-256  " + item.sha256)
+                        .font(.caption.monospaced()).textSelection(.enabled)
+                }
+                Section {
+                    Link(item.info.source.name, destination: item.info.source.url)
+                    license
+                } header: {
+                    Text(label("source"))
+                } footer: { Text(label("fairPlay")) }
             }
-        case .installed, .updateAvailable:
-            if let onUse {
-                Button(label("use")) { state.activate(onUse) }
-                    .buttonStyle(.borderedProminent).disabled(state.settingsFailed)
-                    .accessibilityIdentifier("miai-use")
+            .formStyle(.grouped)
+            .navigationTitle(item.info.displayName)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(label("done")) { details = nil }
+                }
             }
-            if case .updateAvailable = status, state.canDownload {
-                Button(label("update")) { state.install() }.accessibilityIdentifier("miai-update")
-            }
-        case .damaged:
-            if state.canDownload {
-                Button(label("repair")) { state.install() }.accessibilityIdentifier("miai-repair")
-            }
-        case .busy:
-            Button(label("retry")) { state.refresh() }
         }
-        if status != .notInstalled && status != .busy {
-            Button(label("remove"), role: .destructive) { removing = item.modelID }
-                .accessibilityIdentifier("miai-remove")
-        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 430)
+        #endif
+    }
+
+    private func size(_ item: MiaiDownload) -> String {
+        ByteCountFormatter.string(fromByteCount: item.byteCount, countStyle: .file)
     }
 
     @ViewBuilder
-    private func installation(_ progress: MiaiProgress) -> some View {
-        switch progress {
-        case let .downloading(n, total):
-            ProgressView(label("downloading"), value: Double(n), total: Double(total))
-        case .verifying: ProgressView(label("verifying"))
-        case .compiling: ProgressView(label("compiling"))
-        case .validating: ProgressView(label("validating"))
-        case .installed: Text(label("installed"))
+    private func group(players: Int) -> some View {
+        let rows = state.rows(players: players)
+        if !rows.isEmpty {
+            Section(label(players == 4 ? "yonma" : "sanma")) {
+                ForEach(rows) { row in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(verbatim: row.item.info.displayName).fontWeight(.medium)
+                            Spacer()
+                            if let key = row.action {
+                                Button(label(key)) { state.install(row.item) }
+                                    .accessibilityIdentifier("miai-" + key + "-" + row.id)
+                            } else if row.status == .busy {
+                                Button(label("retry")) { state.refresh() }
+                            }
+                            menu(row)
+                        }
+                        Text(verbatim: [row.versionText, size(row.item), description(row)].joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary)
+                        if let progress = row.progress { installation(row, progress) }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("miai-model-" + row.id)
+                }
+            }
         }
-        Button(label(state.cancelling ? "cancelling" : "cancel")) { state.cancel() }
-            .accessibilityIdentifier("miai-cancel")
-            .disabled(state.cancelling || progress == .installed)
+    }
+
+    private func menu(_ row: MiaiModelRow) -> some View {
+        Menu {
+            Button(label("info")) { details = row.item }
+            if row.canRedownload {
+                Button(label("redownload")) { state.install(row.item, redownload: true) }
+            }
+            if row.canRemove {
+                Button(label("remove"), role: .destructive) { removing = row.id }
+                    .accessibilityIdentifier("miai-remove-" + row.id)
+            }
+        } label: {
+            Label(label("more"), systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+        }
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityIdentifier("miai-more-" + row.id)
+    }
+
+    private func description(_ row: MiaiModelRow) -> String {
+        var fields = [String]()
+        if !row.listed { fields.append(label("unlisted")) }
+        if preferred.contains(row.id) { fields.append(label("preferred")) }
+        if let version = row.loadedVersion(loaded) { fields.append(label("loaded") + " " + version) }
+        fields.append(label(row.stateLabel))
+        return fields.joined(separator: " · ")
+    }
+
+    private func installation(_ row: MiaiModelRow, _ progress: MiaiProgress) -> some View {
+        HStack {
+            switch progress {
+            case let .downloading(n, total):
+                ProgressView(value: Double(n), total: Double(total)) {
+                    Text(label("downloading"))
+                } currentValueLabel: { Text(Double(n) / Double(total), format: .percent.precision(.fractionLength(0))) }
+            case .verifying: ProgressView(label("verifying"))
+            case .compiling: ProgressView(label("compiling"))
+            case .validating: ProgressView(label("validating"))
+            case .installed: Text(label("installed"))
+            }
+            Spacer()
+            Button(label(row.cancelling ? "cancelling" : "cancel")) { state.cancel(row.id) }
+                .accessibilityIdentifier("miai-cancel-" + row.id)
+                .disabled(row.cancelling || progress == .installed)
+        }
     }
 }

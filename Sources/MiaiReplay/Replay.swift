@@ -21,6 +21,9 @@ public struct MiaiDecision: Codable, Sendable {
 }
 
 public struct MiaiReview: Codable, Sendable {
+    public let model: MiaiModelInfo
+    public let requestedHardware: MiaiHardware
+    public let configuredHardware: MiaiHardware
     public let variant: MiaiVariant
     public let profile: MiaiProfile
     public let eastOnly: Bool
@@ -83,6 +86,7 @@ public final class MiaiAnalyzer {
             try Task.checkCancellation()
             var result: MiaiFrame?
             for event in try reader.read(json) {
+                if let saved = reader.eastOnly, saved != eastOnly { throw ReplayError.invalidRecording }
                 result = try project(event)
                 if let frame = result { try onFrame?(event.line, frame.prediction) }
             }
@@ -140,12 +144,16 @@ public enum MiaiReplay {
 
     /// Validate a complete recording before any inference, then use the same projector
     /// and history transitions as incremental analysis. Call off the main thread.
+    /// Saved rules take precedence. Without metadata, pass a known length or
+    /// omit it to retain the original SDK's half-game default.
     public static func review(
         _ recording: Data, model: MiaiModel, profile: MiaiProfile? = nil,
-        eastOnly: Bool = false, topK: Int = 3, viewer: Int? = nil,
+        eastOnly: Bool? = nil, topK: Int = 3, viewer: Int? = nil,
         onFrame: ((Int, MiaiPrediction) throws -> Void)? = nil
     ) throws -> MiaiReview {
         let recording = try Recording(data: recording, players: model.variant.players, viewer: viewer)
+        if let saved = recording.eastOnly, let eastOnly, eastOnly != saved { throw ReplayError.invalidRecording }
+        let eastOnly = recording.eastOnly ?? eastOnly ?? false
         let stream = try MiaiAnalyzer(model: model, seat: recording.seat, profile: profile,
                                       eastOnly: eastOnly, topK: topK)
         var decisions = [MiaiDecision]()
@@ -154,7 +162,9 @@ public enum MiaiReplay {
             try onFrame?(event.line, frame.prediction)
             if let decision = frame.decision { decisions.append(decision) }
         }
-        return MiaiReview(variant: model.variant, profile: stream.profile, eastOnly: eastOnly,
+        return MiaiReview(model: model.descriptor.info, requestedHardware: model.requestedHardware,
+                          configuredHardware: model.configuredHardware,
+                          variant: model.variant, profile: stream.profile, eastOnly: eastOnly,
                           hands: stream.hands, frames: stream.frames, decisions: decisions)
     }
 }

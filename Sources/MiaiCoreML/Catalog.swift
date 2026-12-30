@@ -34,6 +34,10 @@ public struct MiaiDownload: Codable, Equatable, Identifiable, Sendable {
     public let byteCount: Int64
     public let sha256: String
     public let checkpointSHA256: String
+    // Decoding optional fields keeps verified revision 1/2 caches and receipts usable.
+    public internal(set) var displayName: String? = nil
+    public internal(set) var source: MiaiSource? = nil
+    public internal(set) var players: Int? = nil
 }
 
 public enum MiaiStatus: Equatable, Sendable {

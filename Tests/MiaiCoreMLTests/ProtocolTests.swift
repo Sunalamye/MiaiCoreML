@@ -43,7 +43,7 @@ final class ProtocolTests: XCTestCase {
                      c.item("foreign", checkpoint: String(repeating: "Z", count: 64))] {
             XCTAssertThrowsError(try store.accept(c.signed([item], 2)))
         }
-        for version in ["0.1.2", "1.0.0", "1.2", "0.01.0", "x.y.z", "0.-1.0", "0.0.0.0"] {
+        for version in ["0.2.1", "1.0.0", "1.2", "0.01.0", "x.y.z", "0.-1.0", "0.0.0.0"] {
             XCTAssertThrowsError(try store.accept(c.signed([a], 2, sdk: version)))
         }
         XCTAssertEqual(store.cachedCatalog?.revision, 1)

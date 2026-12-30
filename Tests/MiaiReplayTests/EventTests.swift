@@ -107,6 +107,59 @@ final class EventTests: XCTestCase {
         XCTAssertThrowsError(try MiaiReplay.validate(late, players: 3))
     }
 
+    func testBoundariesStoredMatchRules() throws {
+        for invalid in [1, true, NSNull(), "west", "", "East"] as [Any] {
+            let opening = try replacing(begin, "__nakiMatchLength", invalid)
+            XCTAssertThrowsError(try Recording(data: bytes([opening, hand, draw, abort, end, finish]), players: 3)) {
+                XCTAssertEqual($0 as? ReplayError, .invalidEvent(line: 1))
+            }
+        }
+        let changed = try replacing(draw, "__nakiMatchLength", "east")
+        XCTAssertThrowsError(try Recording(data: bytes([begin, hand, changed, abort, end, finish]), players: 3)) {
+            XCTAssertEqual($0 as? ReplayError, .invalidEvent(line: 3))
+        }
+        XCTAssertNil(try Recording(data: bytes([begin, hand, draw, abort, end, finish]), players: 3).eastOnly)
+        for length in ["east", "south"] {
+            let opening = try replacing(begin, "__nakiMatchLength", length)
+            let game = try Recording(data: bytes([opening, hand, draw, abort, end, finish]), players: 3)
+            XCTAssertEqual(game.eastOnly, length == "east")
+            XCTAssertFalse(try XCTUnwrap(game.events.first).json.contains("__naki"))
+        }
+    }
+
+    func testReviewStoredRulesAndIdentity() throws {
+        let model = try open(.threePlayer)
+        let old = bytes([begin, hand, draw, abort, end, finish])
+        XCTAssertFalse(try MiaiReplay.review(old, model: model).eastOnly)
+        for east in [true, false] {
+            let opening = try replacing(begin, "__nakiMatchLength", east ? "east" : "south")
+            let game = bytes([opening, hand, draw, abort, end, finish])
+            let report = try MiaiReplay.review(game, model: model)
+            XCTAssertEqual(report.eastOnly, east)
+            XCTAssertEqual(report.model, model.descriptor.info)
+            XCTAssertEqual(report.requestedHardware, model.requestedHardware)
+            XCTAssertEqual(report.configuredHardware, model.configuredHardware)
+            let expected = try MiaiReplay.review(old, model: model, eastOnly: east)
+            XCTAssertEqual(report.decisions.first?.options.first?.probability,
+                           expected.decisions.first?.options.first?.probability)
+            XCTAssertEqual(try MiaiReplay.review(game, model: model, eastOnly: east).eastOnly, east)
+            var called = false
+            XCTAssertThrowsError(try MiaiReplay.review(game, model: model, eastOnly: !east) { _, _ in called = true }) {
+                XCTAssertEqual($0 as? ReplayError, .invalidRecording)
+            }
+            XCTAssertFalse(called)
+            let conflicting = try MiaiAnalyzer(model: model, seat: 0, eastOnly: !east)
+            XCTAssertThrowsError(try conflicting.consume(Data(opening.utf8))) {
+                XCTAssertEqual($0 as? ReplayError, .invalidRecording)
+            }
+            XCTAssertThrowsError(try conflicting.consume(Data(hand.utf8))) {
+                XCTAssertEqual($0 as? ReplayError, .invalidSession)
+            }
+            let live = try MiaiAnalyzer(model: model, seat: 0, eastOnly: east)
+            XCTAssertNil(try live.consume(Data(opening.utf8)))
+        }
+    }
+
     func testReviewProfileAndObserver() throws {
         let model = try open(.threePlayer)
         let game = bytes([begin, hand, draw, abort, end, finish])

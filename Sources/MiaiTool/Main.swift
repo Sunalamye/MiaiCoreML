@@ -175,7 +175,7 @@ struct MiaiTool {
             let model = try store.open(modelID: modelID, preferences: value)
             let file = URL(fileURLWithPath: args[1])
             let result = try MiaiReplay.review(Data(contentsOf: file), model: model,
-                                               profile: bot, eastOnly: options.eastOnly, viewer: options.viewer)
+                                               profile: bot, eastOnly: options.eastOnly ? true : nil, viewer: options.viewer)
             errorLine("\(model.descriptor.id) configured=\(model.configuredHardware.rawValue) " +
                       "fallback=\(model.fellBackToCPU)")
             let encoder = JSONEncoder()

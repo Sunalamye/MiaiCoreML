@@ -18,9 +18,14 @@ parser.add_argument("assets", type=Path)
 parser.add_argument("fixtures", type=Path, help="Directory of Naki regression recordings")
 args = parser.parse_args()
 catalog = json.loads((args.assets/"catalog.json").read_bytes())
-assert catalog["revision"] == 2 and catalog["schema"] == 1 and catalog["minSDK"] == "0.1.1"
+assert catalog["revision"] >= 2 and catalog["schema"] == 1 and catalog["minSDK"] == "0.1.1"
 assert [m["modelID"] for m in catalog["models"]] == ["3p", "4p", "4p-H"]
 assert all(m["precision"] == "fp32" for m in catalog["models"])
+if catalog["revision"] >= 3:
+    for item in catalog["models"]:
+        assert item["displayName"] and item["source"]["name"]
+        assert item["source"]["url"].startswith("https://github.com/")
+        assert item["players"] == (3 if item["variant"] == "3p" else 4)
 repo = "https://github.com/Sunalamye/MiaiCoreML/releases/download/"
 sandbox = ["/usr/bin/sandbox-exec", "-p", '(version 1) (allow default) (deny network-outbound (remote ip "*:*"))']
 

@@ -351,7 +351,23 @@ def distribution(folder):
     clean(folder)
 
 
-TESTS = {f.__name__: f for f in (staging, fetching, weights, projector, signing, bad_package, distribution)}
+def metadata(folder):
+    import pack
+    output = folder/"models"
+    pack.pack(MODELS, output, 3, False)
+    snapshot = json.loads((DISTRIBUTION/"catalog.json").read_bytes())
+    snapshot["revision"] = 3
+    for item in snapshot["models"]:
+        item.update(displayName="Miai " + item["modelID"], players={"3p": 3, "4p": 4, "4p-H": 4}[item["variant"]],
+                    source={"name": "Miai Mahjong by nanomena",
+                            "url": "https://github.com/nanomena/mikiri/releases/tag/v2613"})
+        assert (output/item["filename"]).read_bytes() == (DISTRIBUTION/item["filename"]).read_bytes(), "changed weights"
+    expected = (json.dumps(snapshot, indent=2, sort_keys=True) + "\n").encode()
+    assert (output/"catalog.json").read_bytes() == expected, "catalog does not describe original weights"
+    clean(folder)
+
+
+TESTS = {f.__name__: f for f in (metadata, staging, fetching, weights, projector, signing, bad_package, distribution)}
 if __name__ == "__main__":
     for name in sys.argv[1:]:
         with TemporaryDirectory(dir=ROOT) as tmp:

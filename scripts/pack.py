@@ -109,6 +109,9 @@ def pack(source, destination, revision, sign):
                                 byteCount=archive.stat().st_size, sha256=digest,
                                 checkpointSHA256=expected))
             print(archive.name, archive.stat().st_size, flush=True)
+            if revision >= 3:
+                catalog[-1].update(displayName="Miai " + variant, players=3 if variant == "3p" else 4,
+                                   source=dict(name="Miai Mahjong by nanomena", url=RELEASE["url"]))
         document = dict(schema=1, revision=revision, minSDK="0.1.1", models=catalog)
         (out/"catalog.json").write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
         if sign:

@@ -23,16 +23,17 @@ def operators(path, category, select, skip=()):
 
 def store_test(n):
     if n == 34: return "CatalogTests.testRecheckDirectory"
-    if 146 <= n <= 150: return "CatalogTests.testCacheDoesNot"
+    if 158 <= n <= 160: return "CatalogTests.testCacheDoesNot"
+    if 75 <= n <= 82 or n in (188, 299): return "ModelInfoTests.testRename"
     if n in (67, 70): return "EngineTests.testModelLookup"
-    if n == 393: return "InstallationTests.testRetiring|InstallationTests.testDelisted"
-    if n < 67 or 93 <= n <= 119 or n >= 418:
+    if n == 407: return "InstallationTests.testRetiring|InstallationTests.testDelisted"
+    if n < 67 or 103 <= n <= 129 or n >= 430:
         return "ProtocolTests.testSignedReceipts|ProtocolTests.testInterrupted"
-    if n in (130,131,137,138,141,204,205): return "CatalogTests|ProtocolTests.testLayouts"
-    if 187 <= n <= 194 or n == 368: return "InstallationTests.testDelisted|InstallationTests.testForged"
-    if n in (267,284,285,288): return "InstallationTests.testReuses"
-    if n in (323,325): return "InstallationTests.testChangedCatalog|InstallationTests.testVerifiedReceipt"
-    if 355 <= n <= 361: return "InstallationTests.testRetiring|InstallationTests.testVerifiedReceipt"
+    if n in (140,141,147,148,151,217,218): return "CatalogTests|ProtocolTests.testLayouts"
+    if 200 <= n <= 207 or n == 382: return "InstallationTests.testDelisted|InstallationTests.testForged"
+    if n in (282,300,303): return "InstallationTests.testReuses"
+    if n in (338,340): return "InstallationTests.testChangedCatalog|InstallationTests.testVerifiedReceipt"
+    if 370 <= n <= 375: return "InstallationTests.testRetiring|InstallationTests.testVerifiedReceipt"
     return "EngineTests.testModelLookup"
 
 
@@ -45,6 +46,7 @@ def transfer_test(n):
 
 def basic():
     root = "Sources/MiaiCoreML/"
+    yield from operators(root+"ModelInfo.swift", "metadata", lambda n: "ModelInfoTests.testSignedNames")
     yield from operators(root+"Catalog.swift", "layout", lambda n: "ProtocolTests.testLayouts")
     yield from operators(root+"Preferences.swift", "preferences", lambda n: "CatalogTests.testAllPreferences")
     yield from operators(root+"SignedCatalog.swift", "catalog", lambda n: "CatalogTests|ProtocolTests")
@@ -162,17 +164,23 @@ def transitions():
              "guard lstat(url.resolvingSymlinksInPath().path, &info)"),
             ("status-smoke", protocol, "try model.smokeTest()\n    }", "_ = model\n    }"),
             ("hash", protocol, "guard try Self.inventory(folder) == files else", "guard !files.isEmpty else"),
-            ("same-id", retired, "if installed != item", "if installed.id != item.id"),
+            ("same-id", retired, "if installed.sameAsset(as: item)", "if installed.id == item.id"),
+            ("receipt-name", "ModelInfoTests.testRename", "Receipt(download: original,", "Receipt(download: saved.download,"),
+            ("label", "ModelInfoTests.testRename", "authenticated ? item : installed", "authenticated ? installed : item"),
+            ("listing-not-local", "ModelInfoTests.testRename", "available: item.version), installed)", "available: item.version), item)"),
+            ("loaded", "ModelInfoTests.testRename", "info.download.sameAsset(as: item) ? item : info.download", "item"),
+            ("loaded-rename", "ModelInfoTests.testRename", "info.download.sameAsset(as: item) ? item : info.download", "info.download"),
+            ("redownload", "ModelInfoTests.testRename", "if !redownload, let saved", "if let saved"),
             ("update-order", retired, "installed: installed.version, available: item.version",
              "installed: item.version, available: installed.version"),
             ("open-device", "InstallationTests.testReuses", "hardware: preference.hardware", "hardware: .all"),
             ("verify-before-open", lookup, "try info.check(in: current)\n        let network", "let network", 1),
             ("reload-integrity", lookup, "try info.check(in: current)\n            return try MiaiModel.load",
              "return try MiaiModel.load"),
-            ("reload-version", updates, "guard try receipt(item).download == info.download", "guard true"),
+            ("reload-version", updates, "guard try receipt(item).download.sameAsset(as: info.download)", "guard true"),
             ("before-download", "InstallationTests.testForged", "verified.catalog.models.contains(item)", "true"),
-            ("cache-version", updates, "if let saved = try? receipt(item), saved.download == item,",
-             "if let saved = try? receipt(item), saved.download.id == item.id,"),
+            ("cache-version", updates, "let saved = try? receipt(item), saved.download.sameAsset(as: item),",
+             "let saved = try? receipt(item), saved.download.id == item.id,"),
             ("damaged-cache", damaged, "(try? checkInstallation(saved, in: current)) != nil", "true"),
             ("recheck", change, "guard currentCatalog()?.catalog.models.contains(item) == true else { throw MiaiError.catalogChanged }",
              "guard true else { throw MiaiError.catalogChanged }", 1),
@@ -207,7 +215,21 @@ def transitions():
             ("persist", "CatalogTests.testNewCompatible", "try JSONEncoder().encode(source).write(to: cacheURL, options: .atomic)",
              "_ = source"),
         ]),
+        (core+"ModelInfo.swift", "identity", [
+            ("id", "ModelInfoTests.testSignedNames", "var id: String { modelID }", "var id: String { displayName }"),
+            ("name", "ModelInfoTests.testSignedNames", 'displayName ?? "Miai \\(modelID)"', 'modelID'),
+            ("version", "ModelInfoTests.testSignedNames", 'title: String { "\\(displayName) · \\(version)" }',
+             'title: String { displayName }'),
+            ("source", "ModelInfoTests.testSignedNames", 'source: source ?? MiaiSource', 'source: MiaiSource'),
+            ("table", "ModelInfoTests.testSignedNames", 'players: variant.players', 'players: 3'),
+            ("origin", "ModelInfoTests.testSignedNames", '["github.com", "riichi.miai.moe"].contains(host)', '!host.isEmpty'),
+            ("label", "ModelInfoTests.testSignedNames", '(1...96).contains(value.count)', '(0...256).contains(value.count)'),
+            ("asset-name", "ModelInfoTests.testSignedNames", "asset.displayName = other.displayName", "asset.displayName = nil"),
+            ("asset-origin", "ModelInfoTests.testSignedNames", "asset.source = other.source", "asset.source = nil"),
+            ("asset-players", "ModelInfoTests.testSignedNames", "asset.players = other.players", "asset.players = nil"),
+        ]),
         (core+"SignedCatalog.swift", "catalog", [
+            ("metadata", "ModelInfoTests.testSignedNames", "try model.validateMetadata(revision: revision)", "_ = model"),
             ("major", "CatalogTests.testSignedButMalformed", "guard info.schema == 1 else", "guard info.schema > 0 else"),
             ("min-sdk", "CatalogTests.testSignedButMalformed", "Self.versionParts(minSDK)", "Self.versionParts(Self.sdkVersion)"),
             ("contract", "CatalogTests.testSignedButMalformed", "$0.contract == 1", "$0.contract <= 2"),
@@ -266,27 +288,41 @@ def transitions():
             ("viewer", review, "players: model.variant.players, viewer: viewer", "players: model.variant.players, viewer: nil"),
             ("top", review, "eastOnly: eastOnly, topK: topK", "eastOnly: eastOnly, topK: 1"),
             ("report", review, "decisions.append(decision)", "_ = decision"),
+            ("recorded", review, "recording.eastOnly ?? eastOnly ?? false", "eastOnly ?? false"),
+            ("legacy", review, "recording.eastOnly ?? eastOnly ?? false", "recording.eastOnly ?? true"),
+            ("device", review, "requestedHardware: model.requestedHardware", "requestedHardware: .cpuAndGPU"),
+            ("configured", review, "configuredHardware: model.configuredHardware", "configuredHardware: .cpuAndGPU"),
+            ("identity", review, "model: model.descriptor.info", 'model: MiaiModelInfo(modelID: "a", displayName: "b", version: "other", players: 3, source: model.descriptor.info.source)'),
         ]),
         ("Sources/MiaiDownloads/DownloadState.swift", "settings", [
-            ("cached", settings, "assets = store.downloads", "assets = []"),
-            ("listing", settings, "listed = Set(store.cachedCatalog?.models.map(\\.id) ?? [])", "listed = []"),
+            ("cached", settings, "let latest = store.downloads", "let latest = [MiaiDownload]()"),
+            ("listing", settings, "listed = Set(store.cachedCatalog?.models.map(\\.modelID) ?? [])", "listed = []"),
             ("load", settings, "preferences = try store.preferences()", "preferences = .init()"),
             ("corrupt", settings, "settingsFailed = true", "settingsFailed = false"),
             ("preserved", settings, "preserved = try store.savePreferences(next)", "_ = try store.savePreferences(next)"),
-
-            ("select", settings, "self.modelID = modelID", "_ = modelID", 1),
             ("change", settings, "preserved = try store.savePreferences(next)", "preserved = nil"),
             ("failed", settings, "refreshFailed = true", "refreshFailed = false"),
             ("restart", settings, "refreshFailed = false", "refreshFailed = true", 1),
-            ("busy", settings, "        working = true", "        working = false"),
-            ("idle", settings, "                working = false", "                working = true"),
+            ("installed-count", settings, r"inspections.values.compactMap(\.installed).count", "assets.count"),
+            ("available", settings, r"rows(players: players).compactMap(\.installed)", r"rows(players: players).map(\.item)"),
+            ("busy", settings, "guard listed, !working", "guard listed, true"),
+            ("idle", settings, "                jobs[id] = nil", "                _ = jobs[id]"),
             ("cancel", settings, "        task.cancel()", "        _ = task"),
-            ("clear", settings, "                cancelling = false", "                cancelling = true"),
-            ("progress", settings, "progress = .downloading(received: 0, total: item.byteCount)", "progress = nil"),
-            ("finish", settings, "                progress = nil", "                progress = .installed"),
-            ("errors", settings, "if !Task.isCancelled { problem = error.localizedDescription }", "problem = error.localizedDescription"),
-            ("use", settings, "use(verified)", "_ = verified"),
+            ("bulk-cancel", settings, "for id in progress.keys { cancel(id) }", "for id in progress.keys { _ = id }"),
+            ("clear", settings, "                cancelling.remove(id)", "                cancelling.insert(id)"),
+            ("progress", settings, "progress[id] = .downloading(received: 0, total: item.byteCount)", "progress[id] = nil"),
+            ("finish", settings, "                progress[id] = nil", "                progress[id] = .installed"),
+            ("errors", settings, "if !Task.isCancelled { problems[id] = error.localizedDescription }", "problems[id] = error.localizedDescription"),
+            ("verify", settings, "try store.open(modelID: id, preferences: preferences).descriptor",
+             "{ _ = (store, preferences); return installed }()"),
+            ("redownload", settings, "redownload: redownload", "redownload: false"),
             ("remove", settings, "onRemove(model)", "_ = onRemove"),
+            ("removed", settings, "backups[model] = try await Self.background", "_ = try await Self.background"),
+            ("loaded", settings, "return session.version", "return item.version"),
+            ("update", settings, r'return "\(old) → \(new)"', r'return "\(new) → \(old)"'),
+            ("repair", settings, 'case .damaged: return "repair"', 'case .damaged: return "download"'),
+            ("action", settings, 'case .updateAvailable: return "update"', 'case .updateAvailable: return nil'),
+            ("info", settings, 'case .updateAvailable: return "hasUpdate"', 'case .updateAvailable: return "installed"'),
         ]),
     ):
         for key, test, before, after, *which in probes:

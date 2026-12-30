@@ -15,6 +15,13 @@ def group(file, test, cases):
 
 
 def plan():
+    yield from group("pack.py", "metadata", [
+        ("version", "revision >= 3", "revision > 3"),
+        ("display", 'displayName="Miai " + variant', 'displayName=variant'),
+        ("players", 'players=3 if variant == "3p" else 4', 'players=4'),
+        ("credit", 'name="Miai Mahjong by nanomena"', 'name="uncredited"'),
+        ("origin", 'url=RELEASE["url"]', 'url="https://github.com/"'),
+    ])
     yield from group("release_io.py", "staging", [
         ("dirty", "destination.exists() or ", ""),
         ("symlink", " or destination.is_symlink()", ""),
@@ -85,7 +92,7 @@ def plan():
     ])
     yield from group("pack.py", "distribution", [
         ("models", "in MODELS.items():", "in list(MODELS.items())[:-1]:"),
-        ("attribution", "Miai Mahjong by nanomena", "Miai Mahjong"),
+        ("attribution", r"Miai Mahjong by nanomena\n", r"Miai Mahjong\n"),
         ("notice", "Modified derivative", "Original"),
         ("license", 'stage / "MODEL-LICENSE.txt"', 'stage / "wrong.txt"'),
         ("name", "digest[:12]", "digest[:10]"),

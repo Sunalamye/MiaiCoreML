@@ -2,69 +2,138 @@ import Foundation
 import MiaiCoreML
 import SwiftUI
 
-/// Cache reads do not trigger transfers. Integrity checks, loading, and retirement
-/// run off the UI actor. A superseded inspection must never re-enable an old item.
+/// One independent row per signed family. The host owns the user's preference.
+/// The latest listing, installed revision and loaded session can all differ.
+public struct MiaiModelRow: Identifiable, Equatable, Sendable {
+    public let item: MiaiDownload
+    public let installation: MiaiInstallation?
+    public let listed: Bool
+    public let working: Bool
+    public let progress: MiaiProgress?
+    public let cancelling: Bool
+
+    public var id: String { item.modelID }
+    public var status: MiaiStatus? { installation?.status }
+    public var installed: MiaiDownload? { installation?.installed }
+    public var versionText: String {
+        if case let .updateAvailable(old, new) = status { return "\(old) → \(new)" }
+        return item.version
+    }
+    public var stateLabel: String {
+        switch status {
+        case .notInstalled: return "available"
+        case .busy: return "busy"
+        case .damaged: return "damaged"
+        case .installed: return "installed"
+        case .updateAvailable: return "hasUpdate"
+        case nil: return "verifying"
+        }
+    }
+
+    public func loadedVersion(_ session: MiaiModelInfo?) -> String? {
+        guard let session, session.modelID == id else { return nil }
+        return session.version
+    }
+
+    public var canRemove: Bool {
+        switch status {
+        case .installed, .damaged, .updateAvailable: return !working
+        default: return false
+        }
+    }
+    public var canRedownload: Bool { listed && !working && installed != nil }
+    public var action: String? {
+        guard listed, !working else { return nil }
+        switch status {
+        case .notInstalled: return "download"
+        case .damaged: return "repair"
+        case .updateAvailable: return "update"
+        default: return nil
+        }
+    }
+}
+
 @MainActor
-final class DownloadState: ObservableObject {
-    @Published private(set) var modelID: String
-    @Published private(set) var assets: [MiaiDownload] = []
-    @Published private(set) var unlisted: [String] = []
-    @Published private(set) var statuses: [String: MiaiStatus] = [:]
-    @Published private(set) var refreshing = false
-    @Published private(set) var refreshFailed = false
-    @Published private(set) var settingsFailed = false
-    @Published private(set) var preferences = MiaiPreferences()
-    @Published private(set) var progress: MiaiProgress?
-    @Published private(set) var problem: String?
-    @Published private(set) var preserved: URL?
-    @Published private(set) var cancelling = false
-    @Published private(set) var working = false
+public final class MiaiLibrary: ObservableObject {
+    @Published public private(set) var assets: [MiaiDownload] = []
+    @Published public private(set) var unlisted: [String] = []
+    @Published public private(set) var refreshing = false
+    @Published public private(set) var refreshFailed = false
+    @Published public private(set) var settingsFailed = false
+    @Published public private(set) var preferences = MiaiPreferences()
+    @Published public private(set) var problem: String?
+    @Published public private(set) var preserved: URL?
+    @Published public private(set) var problems: [String: String] = [:]
+    @Published public private(set) var backups: [String: URL] = [:]
+    @Published private var inspections: [String: MiaiInstallation] = [:]
+    @Published private var progress: [String: MiaiProgress] = [:]
+    @Published private var cancelling = Set<String>()
+    @Published private var jobs: [String: Task<Void, Never>] = [:]
 
     private let store: MiaiModelStore
-    private var task: Task<Void, Never>?
     private var inspection: Task<Void, Never>?
     private var generation: UInt64 = 0
-    private var listed = Set<MiaiDownload.ID>()
-    var models: [String] { assets.map(\.modelID) }
-    var item: MiaiDownload? { assets.first { $0.modelID == modelID } }
-    var status: MiaiStatus? { item.flatMap { statuses[$0.id] } }
-    var canDownload: Bool { item.map { listed.contains($0.id) } ?? false }
+    private var listed = Set<String>()
 
-    init(store: MiaiModelStore, modelID: String) {
+    public init(store: MiaiModelStore) {
         self.store = store
-        self.modelID = modelID
         refresh()
     }
 
-    func refresh() {
-        guard !working else { return }
+    public func row(_ item: MiaiDownload) -> MiaiModelRow {
+        let id = item.modelID
+        return MiaiModelRow(item: item, installation: inspections[id], listed: listed.contains(id),
+                            working: jobs[id] != nil, progress: progress[id], cancelling: cancelling.contains(id))
+    }
+
+    public func rows(players: Int) -> [MiaiModelRow] {
+        assets.filter { $0.variant.players == players }.map(row)
+    }
+
+    public func installed(players: Int) -> [MiaiDownload] {
+        rows(players: players).compactMap(\.installed)
+    }
+
+    public var installedCount: Int { inspections.values.compactMap(\.installed).count }
+    public var inspecting: Bool { assets.contains { inspections[$0.modelID] == nil && jobs[$0.modelID] == nil } }
+    public func working(_ id: String) -> Bool { jobs[id] != nil }
+
+    /// Disk only. A superseded CPU probe cannot republish stale state.
+    public func refresh() {
         generation &+= 1
         inspection?.cancel()
         let token = generation
-        listed = Set(store.cachedCatalog?.models.map(\.id) ?? [])
-        assets = store.downloads
+        listed = Set(store.cachedCatalog?.models.map(\.modelID) ?? [])
+        let latest = store.downloads
+        let pending = assets.filter { old in
+            working(old.modelID) && !latest.contains(where: { $0.modelID == old.modelID })
+        }
+        inspections = inspections.filter { id, _ in
+            working(id) || assets.contains(where: { $0.modelID == id && latest.contains($0) })
+        }
+        assets = latest + pending
         unlisted = store.unlistedModelIDs
-        if !models.contains(modelID) { modelID = models.first ?? "" }
         do {
             preferences = try store.preferences()
             settingsFailed = false
+            problem = nil
         } catch {
             settingsFailed = true
             problem = error.localizedDescription
         }
-        statuses = [:]
         inspection = Task { [weak self, store, assets] in
             for file in assets {
-                guard !Task.isCancelled else { return }
-                let status = await Task.detached(priority: .utility) { store.status(file) }.value
-                guard !Task.isCancelled, let self, token == self.generation else { return }
-                self.statuses[file.id] = status
+                guard !Task.isCancelled, let self else { return }
+                if self.working(file.modelID) { continue }
+                let result = await Task.detached(priority: .utility) { store.inspect(file) }.value
+                guard !Task.isCancelled, token == self.generation else { return }
+                if !self.working(file.modelID) { self.inspections[file.modelID] = result }
             }
         }
     }
 
-    func refreshCatalog(from folder: URL? = nil) async {
-        guard !refreshing, !working else { return }
+    public func refreshCatalog(from folder: URL? = nil) async {
+        guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
         do {
@@ -73,19 +142,10 @@ final class DownloadState: ObservableObject {
         } catch {
             if !Task.isCancelled { refreshFailed = true }
         }
-        // An operation in flight will refresh using the latest signed revision
-        // when it finishes, including after cancellation or a catalog conflict.
         refresh()
     }
 
-    func select(_ modelID: String) {
-        guard !working, models.contains(modelID) else { return }
-        problem = nil
-        self.modelID = modelID
-    }
-
-    func change(_ hardware: MiaiHardware) {
-        guard !working else { return }
+    public func change(_ hardware: MiaiHardware) {
         problem = nil
         do {
             let next = MiaiPreferences(hardware: hardware)
@@ -95,45 +155,55 @@ final class DownloadState: ObservableObject {
         } catch { problem = error.localizedDescription }
     }
 
-    private func start(_ body: @escaping @MainActor () async throws -> Void) {
-        generation &+= 1
-        inspection?.cancel()
-        working = true
-        problem = nil
-        preserved = nil
-        cancelling = false
-        task = Task { [self] in
+    /// Only a host selection calls this. Installation alone never activates a model.
+    public func verifySelection(_ installed: MiaiDownload) async throws -> MiaiDownload {
+        let id = installed.modelID
+        guard !settingsFailed, !working(id), inspections[id]?.installed == installed else {
+            throw MiaiError.notInstalled
+        }
+        defer { refresh() }
+        let verified = try await Self.background { [store, preferences] in
+            try store.open(modelID: id, preferences: preferences).descriptor
+        }
+        try Task.checkCancellation()
+        guard verified == installed, !working(id) else { throw MiaiError.catalogChanged }
+        return verified
+    }
+
+    private func start(_ id: String, _ body: @escaping @MainActor () async throws -> Void) {
+        problems[id] = nil
+        jobs[id] = Task { [self] in
             defer {
-                progress = nil
-                cancelling = false
-                working = false
-                task = nil
+                progress[id] = nil
+                cancelling.remove(id)
+                jobs[id] = nil
+                inspections[id] = nil
                 refresh()
             }
             do {
                 try Task.checkCancellation()
                 try await body()
             } catch {
-                if !Task.isCancelled { problem = error.localizedDescription }
+                if !Task.isCancelled { problems[id] = error.localizedDescription }
             }
         }
     }
 
-    func install(from folder: URL? = nil) {
-        guard !working, let item, canDownload, let status else { return }
-        switch status {
-        case .notInstalled, .damaged, .updateAvailable: break
-        case .installed, .busy: return
-        }
-        progress = .downloading(received: 0, total: item.byteCount)
-        start { [self] in
+    public func install(_ item: MiaiDownload, from folder: URL? = nil, redownload: Bool = false) {
+        let entry = row(item)
+        guard assets.contains(item), redownload ? entry.canRedownload : entry.action != nil else { return }
+        let id = item.modelID
+        progress[id] = .downloading(received: 0, total: item.byteCount)
+        start(id) { [self] in
             let (events, continuation) = AsyncStream<MiaiProgress>.makeStream(bufferingPolicy: .bufferingNewest(1))
             let observer = Task { @MainActor in
-                for await value in events { progress = value }
+                for await value in events { progress[id] = value }
             }
             let result: Result<MiaiDownload, Error>
             do {
-                result = .success(try await store.install(item, from: folder) { continuation.yield($0) })
+                result = .success(try await store.install(item, from: folder, redownload: redownload) {
+                    continuation.yield($0)
+                })
             } catch { result = .failure(error) }
             continuation.finish()
             await observer.value
@@ -141,30 +211,13 @@ final class DownloadState: ObservableObject {
         }
     }
 
-    func activate(_ use: @escaping @MainActor (MiaiDownload) -> Void) {
-        guard !working, !settingsFailed, let item, let status else { return }
-        switch status {
-        case .installed, .updateAvailable: break
-        default: return
-        }
-        start { [store, preferences] in
-            let verified = try await Self.background {
-                let model = try store.open(modelID: item.modelID, preferences: preferences)
-                guard model.variant == item.variant else { throw MiaiError.wrongModel }
-                return model.descriptor
-            }
-            try Task.checkCancellation()
-            use(verified)
-        }
-    }
-
-    func remove(_ model: String, onRemove: @escaping @MainActor (String) -> Void = { _ in }) {
-        guard !working else { return }
-        let expected = item
+    public func remove(_ model: String, onRemove: @escaping @MainActor (String) -> Void = { _ in }) {
+        guard !working(model) else { return }
+        let expected = assets.first { $0.modelID == model }
         let orphaned = unlisted.contains(model)
-        guard orphaned || expected?.modelID == model else { return }
-        start { [self, store] in
-            preserved = try await Self.background {
+        guard orphaned || expected.map({ row($0).canRemove }) == true else { return }
+        start(model) { [self, store] in
+            backups[model] = try await Self.background {
                 if orphaned { return try store.removeLocal(modelID: model) }
                 guard let expected else { throw MiaiError.catalogChanged }
                 return try store.remove(expected)
@@ -173,14 +226,18 @@ final class DownloadState: ObservableObject {
         }
     }
 
-    func cancel() {
-        guard let task else { return }
-        cancelling = true
+    public func cancel(_ id: String) {
+        guard let task = jobs[id], let phase = progress[id], phase != .installed else { return }
+        cancelling.insert(id)
         task.cancel()
     }
 
+    public func cancelDownloads() {
+        for id in progress.keys { cancel(id) }
+    }
+
     func waitUntilIdle() async {
-        await task?.value
+        for job in jobs.values { await job.value }
         await inspection?.value
     }
 

@@ -23,6 +23,7 @@ struct Recording {
     }
     let seat: Int
     let events: [Event]
+    let eastOnly: Bool?
 
     /// Parse the entire recording before starting inference. Never skip a malformed line.
     init(data: Data, players: Int, viewer: Int? = nil) throws {
@@ -35,6 +36,7 @@ struct Recording {
             entries.append(contentsOf: try reader.read(Data(bytes)))
         }
         guard let viewer = reader.viewer, reader.finished else { throw ReplayError.invalidRecording }
+        eastOnly = reader.eastOnly
         seat = viewer
         events = entries
     }
@@ -49,6 +51,7 @@ struct EventReader {
     private var winners: [Int: String] = [:]
     private var losingSeat: Int?
     private(set) var viewer: Int?
+    private(set) var eastOnly: Bool?
     private(set) var finished = false
     private var round = false
     private var line = 0
@@ -84,6 +87,11 @@ struct EventReader {
         if event["__nakiFromSnapshot"] as? Bool == true || event["__nakiSnapshotState"] != nil ||
            event["__nakiSnapshotConsumed"] != nil {
             throw ReplayError.unsupportedSnapshot(line: line)
+        }
+        if let saved = event["__nakiMatchLength"] {
+            guard kind == "start_game", let value = saved as? String,
+                  value == "east" || value == "south" else { throw invalid }
+            eastOnly = value == "east"
         }
         event = event.filter { !$0.key.hasPrefix("__naki") }
         if kind == "nukidora" {

@@ -215,6 +215,14 @@ def review():
     invoke(*opts, "--viewer", "1", code=1)
     body = json.loads(invoke(*opts)[0])
     assert body["profile"] == "A" and not body["eastOnly"], "default review mode"
+    assert body["model"]["modelID"] == "3p" and body["model"]["version"] == "2613", "model identity"
+    assert body["requestedHardware"] == "cpuAndGPU" and body["configuredHardware"] in ("cpuAndGPU", "cpuOnly")
+    lines[0]["__nakiMatchLength"] = "east"
+    write()
+    assert json.loads(invoke(*opts)[0])["eastOnly"], "saved east-only recording"
+    lines[0]["__nakiMatchLength"] = "south"
+    write()
+    invoke(*opts, "--east-only", code=1)
     assert not fixture.requests, "local review performed network IO"
 
 
