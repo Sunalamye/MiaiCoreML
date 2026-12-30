@@ -4,7 +4,9 @@
 
 建立一個專用的 `MiaiModelStore`。建構 store 不會建立資料夾，不會檢查網路。下載、選用、移除是三個獨立動作。範例見 [README](../README.md)。
 
-- `MiaiModelSettings(store:modelID:onUse:onRemove:)` 是可選的 SwiftUI 介面。`modelID` 指定初始瀏覽項目。切換清單焦點不會改變對局使用的模型。`onUse` 收到已開啟並通過推論檢查的實際描述，`onRemove` 只在移除成功後回報相應 ID。
+- 建立 `MiaiLibrary(store:)` 供外層選單及 `MiaiModelSettings(library:preferred:loaded:onRemove:)` 共用。管理頁分桌型顯示下載、更新和移除。傳入的 `preferred` 表示已選 ID，`loaded` 為本局實際載入的資訊。`onRemove` 只在移除成功後回報相應 ID。
+- 選單只列出內建模型與 `library.installed(players:)` 的結果。按選取時，以 `try await library.verifySelection(item)` 再確認來源及運算設定。關閉設定頁或切換選擇時取消舊工作。失敗或取消時保留原選擇。透過 `library.change(_:)` 儲存運算設定，下一次開啟模型時生效。
+- 同一 ID 可改名或升版。相同權重可套用新的簽署名稱，無須重新下載。版本不同時，`row.item` 表示清單、`row.installed` 表示本機，`model.descriptor.info` 表示實際工作階段。對每手保留推論完成當下的模型、要求及配置的運算設定。
 - App 按 `model.variant.players` 分開保存三麻與四麻的 `modelID`，不要從 ID 文字猜桌型。移除模型時只清除指向該 ID 的選擇。未選用 Miai、儲存位置不可用、首次離線或模型損壞時，保留原有引擎。
 - 讀取模型、檔案驗證、推論和複盤要離開 UI 執行緒。進度回呼可能從其他執行緒呼叫。每個分析工作應有自己的實例，依事件時間順序序列化處理。
 
@@ -36,6 +38,7 @@
 `MiaiAnalyzer.consume` 逐行接收 MJAI。`MiaiReplay.review` 先驗證整份資料，再用相同投影和推論路徑分析。對局輸入由宿主提供。套件不連入遊戲，不上傳牌譜，也不執行遊戲操作。
 
 - 開局確定三人或四人、觀看座位、計分設定和東風局或半莊。`3p`、`4p` 可用 A、B、C，預設 A。`4p-H` 使用 H。缺少 `start_game.id` 時必須明確指定 `viewer`。有 id 時必須相符。
+- Naki 在 `start_game.__nakiMatchLength` 寫入 `east` 或 `south`。即時分析器初始化時指定一致的 `eastOnly`。完整複盤讀取記錄值，拒絕衝突、未知值或中途改變規則。舊檔無此欄位時，宿主可提示使用者只為本次指定賽制。SDK 與命令列保留舊檔未指定時使用半莊的行為。
 - 每一局 `start_kyoku` 重置牌山、立直確認、和牌去重狀態和歷史。不推測自己的私牌。舊牌譜若省略別家莊家首摸，會在首個符合規則的動作前補一筆 `tsumo ?`，使用同一來源行號。`onFrame` 能看到兩步，`consume` 回傳原事件的結果。
 - 重複立直確認和同一家的重複和牌不再推進。多家榮和保留每名實際贏家的事件。終局後追加寶牌指示牌、錯誤座位、不完整的重連快照或不合法的時間順序都不能接著推論。
 - 一旦輸入失序、推論失敗或工作中斷，丟棄該分析器，在下一個完整局首以正確的開局資料重新建立。工作階段不跨觀看座位，不把上局結果套到下一局。

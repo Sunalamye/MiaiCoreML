@@ -18,6 +18,9 @@ Swift 套件依語意化版本發行，首個可用的模型清單需要 `v0.1.1
 | `minSDK` | 三段數字版本。本次為 `0.1.1`。較舊的 SDK 會拒絕整份清單 |
 | `models` | 1 至 256 個下載項目，每個系列 ID 只允許一個項目，忽略大小寫後仍須唯一 |
 | `modelID` | 1–48 個 ASCII 字元，以英數開頭，後面可含底線與連字號。更新須維持原大小寫與牌桌契約 |
+| `displayName` | 自 revision 3 起必填，1–96 個字元，禁止控制字元和首尾空白 |
+| `source` | `name` 為署名，`url` 是核可主機的 HTTPS 來源連結，僅供顯示 |
+| `players` | 3 或 4，必須與 `variant` 相符 |
 | `variant` | 現有輸入形狀、投影及計分契約，支援 `3p`、`4p`、`4p-H` |
 | `contract` | v1 為 1，模型的輸入輸出名稱、形狀與型別也要相符 |
 | `version` | 1–12 位正整數字串，禁止前導零。用於 Release 標籤，須與模型中繼資料一致，同系列不接受降版 |
@@ -25,6 +28,8 @@ Swift 套件依語意化版本發行，首個可用的模型清單需要 `v0.1.1
 | `filename` | `Miai-<modelID>-<version>-<precision>-<SHA256 前 12 碼>.aar` |
 | `byteCount`、`sha256` | 1–1,073,741,824 位元組及完整 64 碼小寫十六進位 SHA-256 |
 | `checkpointSHA256` | 上游權重的 SHA-256，須與編譯後模型聲明的值相同 |
+
+revision 3 沿用契約 1 與原有三份 FP32 檔案，保留 `minSDK: 0.1.1`。0.1.1 可略過額外欄位，0.2.0 從簽章還原顯示資訊，也能讀取前兩版快取及已驗證收據。新版顯示資訊可獨立更新，歷史 Release 的清單快照保持原樣。既有安裝只在同一資產且有有效簽章時採用新名稱。
 
 清單不接受自訂下載主機。套件從 ID、版本和檔名組合出固定網址。
 
@@ -41,7 +46,7 @@ https://github.com/Sunalamye/MiaiCoreML/releases/download/models-<version>/<file
 3. 從目前完整清單製作下一版，保留其他仍支援的系列。沿用 ID 表示更新，新增 ID 表示可並存的新模型。提高 revision。新版本如仍能使用現有契約，維持相容的 minSDK。若引入未知契約或格式，先安排新版 SDK 和新的相容性策略，切勿使舊客戶端的首次安裝失效。
 4. 以維護者金鑰簽署最終 JSON。`scripts/pack.py --sign` 可直接產出完整的 2613 發布快照。其他版本可用 `swift scripts/sign.swift sign /path/to/catalog.json /path/to/v1.sig`。簽署後不要重新格式化 JSON。
 5. 用乾淨的 `MIAI_MODELS_DIR` 執行 `miai refresh /path/to/release`，逐項執行本機安裝及複盤。驗證成功後，為所有模型、授權、說明、清單及簽章建立 `SHA256SUMS`，再上傳草稿。跑完正常測試、完整異變矩陣並審查對應的 commit 與報告。任何未執行、存活、崩潰、編譯失敗或逾時都必須另外處理，禁止計成測試偵測成功。核對 GitHub 資產名稱、大小、雜湊後先發布模型。
-6. 將同一組 `catalog.json` 和 `v1.sig` 以 `catalog/v1.json`、`catalog/v1.sig` 兩個檔案放在 main 同一筆 commit。只更新這兩個檔案即可讓相容用戶端發現模型。不要把權重、私鑰或暫存收據加入 Git。Swift 套件標籤不包含這個發布目錄，App 也不把它打包為資源。
+6. 將同一組 `catalog.json` 和 `v1.sig` 以 `catalog/v1.json`、`catalog/v1.sig` 兩個檔案放在 main 同一筆 commit。只更新這兩個檔案即可讓相容用戶端發現模型。不要把權重、私鑰或暫存收據加入 Git。此目錄位於 SwiftPM 所有 target 之外，不會成為 App 或套件的執行期資源。
 7. 在沒有 GitHub 登入的程序執行 `miai refresh`，確認清單、單一下載、轉址、校驗和離線開啟。若要撤回遠端項目，請用更高 revision 發布修正清單。較低 revision 會被拒絕。
 
 ## 金鑰與復原

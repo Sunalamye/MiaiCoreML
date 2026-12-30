@@ -71,3 +71,39 @@ def check_ran(baseline, probe, run):
             run["status"] = "not-run"
         if run["status"] == "detected" and not set(run.get("failedCases", [])) & expected:
             run["status"] = "not-run"
+
+
+def host_case(suite, name):
+    """Match a test selector, preserving the original short form for MiaiIntegrationTests."""
+    if suite == "MiaiIntegrationTests":
+        return name
+    if not name.startswith("test"):
+        raise ValueError("Invalid host test name")
+    return "test"+suite+"/"+name[4:]
+
+
+def classify_host(run, text):
+    """Read complete XCTest outcomes, including qualified suites used by the host."""
+    if run["code"] == 124:
+        return "timeout"
+    if run["code"] < 0 or re.search(r"Fatal error:|crashed|unexpected signal|exited with signal", text, re.I):
+        return "crash"
+    def cases(phase):
+        return sorted(host_case(s, n) for s, n in re.findall(
+            r"Test Case '-\[NakiTests\.(\w+) (test\w+)\]' "+phase, text))
+    started, passed, failed = map(cases, ("started", "passed", "failed"))
+    run["started"] = len(started)
+    run["cases"] = started
+    if not started and ("BUILD FAILED" in text or "error:" in text):
+        return "build-failed"
+    if (not started or len(started) != len(set(started)) or sorted(passed + failed) != started
+            or cases("skipped") or "BUILD FAILED" in text):
+        return "not-run"
+    if run["code"] == 0 and started == passed and "** TEST SUCCEEDED **" in text:
+        return "survived"
+    assertions = {host_case(s, n) for s, n in re.findall(
+        r"error: -\[NakiTests\.(\w+) (test\w+)\] : (?:XCT|.*threw error|failed)", text)}
+    if (run["code"] == 65 and failed and "** TEST FAILED **" in text and assertions == set(failed)):
+        run["failedCases"] = failed
+        return "detected"
+    return "error"

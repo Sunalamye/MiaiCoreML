@@ -88,7 +88,7 @@ python3 scripts/test_download.py "$WORK/http/release/miai" "$MIAI_DOWNLOADS"
 python3 scripts/public_smoke.py "$CLI" "$MIAI_DOWNLOADS" "$MIAI_FIXTURES"
 ```
 
-第一項使用限定 127.0.0.1 的測試組態與暫存 store，覆蓋清單斷線、篡改、錯誤簽章、轉址、短檔、超量、雜湊錯誤、並行安裝、SIGINT、SIGTERM、SIGKILL 復原和選擇性移除。正式建置不開啟此旗標。第二項使用一般 Release 程式、公開端點和全新的資料夾，透過 macOS sandbox 只限制受測子程序的網路。此驗收適用於目前完整清單仍對應該快照時。
+第一項使用限定 127.0.0.1 的測試組態與暫存 store，覆蓋清單斷線、篡改、錯誤簽章、轉址、短檔、超量、雜湊錯誤、並行安裝、SIGINT、SIGTERM、SIGKILL 復原和選擇性移除。正式建置不開啟此旗標。公開端點驗收前請複製下載資料夾至私有測試位置，將目前 main 的 `catalog/v1.json`、`catalog/v1.sig` 複製為該位置的 `catalog.json`、`v1.sig`，將此位置傳給 `public_smoke.py`。模型 Release 中的清單是歷史快照，獨立於最新清單。第二項使用一般 Release 程式、公開端點和全新的資料夾，透過 macOS sandbox 只限制受測子程序的網路。此驗收適用於目前完整清單仍對應該快照時。
 
 ## 異變測試與發布條件
 
@@ -110,7 +110,7 @@ python3 scripts/quality/results.py "$WORK/qa"
 | `swift` | 述詞和狀態轉換、收據、修復、回放、環形歷史、CPU 回退、偏好和管理頁 |
 | `naki` | 額外的宿主整合測試，包含引擎選擇、時序、建議、授權邊界和複盤 |
 
-驗證 Naki 時，請使用[正式驗收紀錄](https://github.com/Sunalamye/MiaiCoreML/blob/main/reports/validation-2613.md)中列出的兩份原始碼 commit。SDK 請取出 `v0.1.1`，不要停留在後續新增清單和報告的 commit。Naki 專案按 `Package.resolved` 取得三個套件。腳本檢查每個 checkout 的 commit 和工作樹，也核對 SDK 的 HEAD。它保留原本的遠端依賴設定，只在隔離副本中設定獨立的測試模型、偏好和鑰匙圈服務，使用錄影與合成事件。
+驗證 Naki 時，請使用發行版本對應的宿主原始碼與 `Package.resolved` 中確切的 SDK commit。本版 SDK 請取出 `v0.2.0`，不要停留在後續新增清單和報告的 commit。Naki 專案按 `Package.resolved` 取得三個套件。腳本檢查每個 checkout 的 commit 和工作樹，也核對 SDK 的 HEAD。它保留原本的遠端依賴設定，只在隔離副本中設定獨立的測試模型、偏好和鑰匙圈服務，使用錄影與合成事件。
 
 ```sh
 APP=/path/to/Naki

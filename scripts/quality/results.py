@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from engine import ROOT, Mutation, classify_python, classify_xctest, digest
-from evidence import check_ran, provenance
+from evidence import check_ran, classify_host, provenance
 
 sys.path.insert(0, str(ROOT/"scripts"))
 from mutations import SUITES
@@ -31,27 +31,10 @@ def evidence(group, path, expected):
     raw = path.with_suffix(".log").read_bytes()
     require(run["status"] == expected and run["logSHA256"] == digest(raw), f"Bad result or log {path.name}")
     text = raw.decode(errors="replace")
-    if group == "naki":
-        cases = lambda phase: sorted(set(re.findall(
-            r"Test Case '-\[NakiTests.MiaiIntegrationTests (\w+)\]' "+phase, text)))
-        tested = cases("started")
-        require(tested and tested == run["cases"] and tested == sorted(cases("passed")+cases("failed"))
-                and not cases("skipped"), "Incomplete host run")
-        require(not re.search(r"Fatal error:|crashed|unexpected signal|exited with signal", text, re.I),
-                "Host crashed")
-        if expected == "detected":
-            require(cases("failed") and cases("failed") == run["failedCases"] and
-                    run["code"] == 65 and "** TEST FAILED **" in text and
-                    re.search(r"error: -\[NakiTests\.MiaiIntegrationTests .* : (XCT|.*threw error|failed)", text),
-                    "Missing XCTest failure")
-        else:
-            require(run["code"] == 0 and "** TEST SUCCEEDED **" in text and tested == cases("passed"),
-                    "Missing host baseline")
-    else:
-        observed = {"code": run["code"]}
-        classify = classify_xctest if group == "swift" else classify_python
-        require(classify(observed, text) == expected, "Unconfirmed assertion or baseline: "+path.name)
-        require(all(run.get(k) == v for k, v in observed.items()), "Inconsistent result: "+path.name)
+    observed = {"code": run["code"]}
+    classifier = {"naki": classify_host, "swift": classify_xctest}.get(group, classify_python)
+    require(classifier(observed, text) == expected, "Unconfirmed assertion or baseline: "+path.name)
+    require(all(run.get(k) == v for k, v in observed.items()), "Inconsistent result: "+path.name)
     return run
 
 

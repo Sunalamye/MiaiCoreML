@@ -2,7 +2,7 @@
 
 在 Apple 裝置上用 Swift 分析立直麻將。三麻、四麻和四麻 H 共用一套本機推論介面，支援逐筆對局事件與整份牌譜複盤。
 
-[Swift 套件 v0.1.1](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.1.1) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks.md) · [發布驗收](reports/validation-2613.md) · [重現步驟](docs/VALIDATION.md)
+[Swift 套件 v0.2.0](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.2.0) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks.md) · [2613 初版驗收](reports/validation-2613.md) · [重現步驟](docs/VALIDATION.md)
 
 ## 按需下載
 
@@ -23,7 +23,7 @@
 支援 macOS 14、iOS 17 以上。使用 Swift 5.9 以上，無外部執行期套件相依。
 
 ```swift
-.package(url: "https://github.com/Sunalamye/MiaiCoreML.git", exact: "0.1.1")
+.package(url: "https://github.com/Sunalamye/MiaiCoreML.git", exact: "0.2.0")
 ```
 
 | 產品 | 用途 |
@@ -33,29 +33,31 @@
 | `MiaiReplay` | MJAI 事件、觀測編碼、合法動作、逐步分析和完整複盤 |
 | `miai` | macOS 命令列工具 |
 
-把同一份 `MiaiModelStore` 交給設定和分析流程。下例讓 App 在模型驗證後保存選擇，移除時清除對應的選擇。
+用同一個 `MiaiLibrary` 連接管理頁和外層選單。管理頁負責安裝及移除，宿主在外層列出 `library.installed(players: 3)` 與 `library.installed(players: 4)`。使用者選取模型後，先呼叫 `try await library.verifySelection(item)`，再依其 `variant.players` 儲存回傳的 `modelID`。保留原本的選擇直到新模型通過試算。
 
 ```swift
 import MiaiCoreML
 import MiaiDownloads
 import SwiftUI
 
+@MainActor
 struct ModelSettings: View {
-    let store: MiaiModelStore
+    @ObservedObject var library: MiaiLibrary
+    let loaded: MiaiModelInfo?
     @AppStorage("analysis.3p") private var three = ""
     @AppStorage("analysis.4p") private var four = ""
 
     var body: some View {
-        MiaiModelSettings(store: store, onUse: { model in
-            if model.variant == .threePlayer { three = model.modelID }
-            else { four = model.modelID }
-        }, onRemove: { id in
+        MiaiModelSettings(library: library, preferred: Set([three, four].filter { !$0.isEmpty }),
+                          loaded: loaded) { id in
             if three == id { three = "" }
             if four == id { four = "" }
-        })
+        }
     }
 }
 ```
+
+模型的 `info.title` 包含簽署名稱與版本。管理頁可同時呈現本機版本、可用更新及當前載入版本。對局側欄與複盤結果應記下當時的 `model.descriptor.info`，讓背景更新不會改變較早的分析來源。從 0.1.1 升級時，請將舊的 `onUse` 選用流程移到外層選單。
 
 在背景載入模型。事件請依序送入同一個分析器，每次傳入一行 MJAI JSON，從 `start_game` 開始。完整牌譜也可直接交給 `review`。
 
@@ -94,7 +96,7 @@ MIAI="$(swift build -c release --show-bin-path)/miai"
 ```
 
 - `refresh` 只更新清單。`install` 在尚無清單時會先取得清單。`list`、`review`、`preferences`、`remove` 只操作本機。
-- 舊牌譜缺少 `start_game.id` 時，加入 `--viewer 0` 等明確座位。從 0 起算，不能覆寫原有座位。東風局加入 `--east-only`。
+- 舊牌譜缺少 `start_game.id` 時，加入 `--viewer 0` 等明確座位。從 0 起算，不能覆寫原有座位。新版錄影會讀取開局記錄的賽制。舊牌譜缺少賽制時，東風局加入 `--east-only`，省略時命令列沿用半莊。明確指定的值不得與錄影衝突。
 - 手動匯入時將 `catalog.json`、`v1.sig` 和一個 `.aar` 放在同一目錄，執行 `miai refresh /path/to/files` 和 `miai install 4p /path/to/files`。匯入與線上下載共用驗簽和完整性檢查。
 - 預設儲存在 Application Support 的 `MiaiCoreML` 目錄。命令列可用 `MIAI_MODELS_DIR` 指定專用目錄。需要移除四麻模型時執行 `miai remove 4p`。
 
