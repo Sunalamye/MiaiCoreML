@@ -1,0 +1,40 @@
+{
+  "minSDK": "0.1.1",
+  "models": [
+    {
+      "byteCount": 46425450,
+      "checkpointSHA256": "9498ad58195c9462e030deff8ad5e37585a6f86a04d7cbb14a5610918aeef4fa",
+      "contract": 1,
+      "filename": "Miai-3p-2613-fp32-13d1ced1efe7.aar",
+      "modelID": "3p",
+      "precision": "fp32",
+      "sha256": "13d1ced1efe715b8d74595ef09bfa4b2bff2a97258e3917bdb00b9c4a7b67dbb",
+      "variant": "3p",
+      "version": "2613"
+    },
+    {
+      "byteCount": 47057774,
+      "checkpointSHA256": "18fcb4e40aab77cb4d652614c27719f87ad446c97b5a6a218fa3cb1c30ef6a69",
+      "contract": 1,
+      "filename": "Miai-4p-2613-fp32-44a41b1664a0.aar",
+      "modelID": "4p",
+      "precision": "fp32",
+      "sha256": "44a41b1664a002a14e6195a65a5f2a5b63f44c50bbd740f62c12e202879526ed",
+      "variant": "4p",
+      "version": "2613"
+    },
+    {
+      "byteCount": 47057744,
+      "checkpointSHA256": "cc3edb79e24d804e14a33300029aba920b00d701b7e6d000c56cbc04f65d90d1",
+      "contract": 1,
+      "filename": "Miai-4p-H-2613-fp32-a9affe7891bb.aar",
+      "modelID": "4p-H",
+      "precision": "fp32",
+      "sha256": "a9affe7891bbfb179b5fd1ee06eca021c304e823497f5496a15a18c8f2ba266e",
+      "variant": "4p-H",
+      "version": "2613"
+    }
+  ],
+  "revision": 2,
+  "schema": 1
+}
