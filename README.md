@@ -2,7 +2,7 @@
 
 在 Apple 裝置上用 Swift 分析立直麻將。三麻、四麻和四麻 H 共用一套本機推論介面，支援逐筆對局事件與整份牌譜複盤。
 
-[Swift 套件 v0.1.1](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.1.1) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks.md) · [驗收](docs/VALIDATION.md)
+[Swift 套件 v0.1.1](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.1.1) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks.md) · [發布驗收](reports/validation-2613.md) · [重現步驟](docs/VALIDATION.md)
 
 ## 按需下載
 

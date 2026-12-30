@@ -16,8 +16,8 @@
       "fixtureSHA256": "5b4f32f76625d0ed32221b2babb4b3f04570450bbdf93b036e8bb8319a6abef4",
       "frames": 852,
       "maxHandFrames": 112,
-      "meanMs": 10.6315,
-      "p95Ms": 13.5413,
+      "meanMs": 10.6288,
+      "p95Ms": 13.6054,
       "peakMiB": 69.77
     },
     "4p": {
@@ -26,9 +26,9 @@
       "fixtureSHA256": "ef7f4150eaa76435febe59a046c6e37b43bfea0eef7f98b826aa8c74996126f3",
       "frames": 224,
       "maxHandFrames": 150,
-      "meanMs": 15.0253,
-      "p95Ms": 19.7696,
-      "peakMiB": 72.39
+      "meanMs": 14.9326,
+      "p95Ms": 19.6442,
+      "peakMiB": 72.52
     },
     "4p-H": {
       "decisions": 24,
@@ -36,9 +36,9 @@
       "fixtureSHA256": "ef7f4150eaa76435febe59a046c6e37b43bfea0eef7f98b826aa8c74996126f3",
       "frames": 224,
       "maxHandFrames": 150,
-      "meanMs": 15.1754,
-      "p95Ms": 20.0374,
-      "peakMiB": 72.47
+      "meanMs": 15.029,
+      "p95Ms": 19.836,
+      "peakMiB": 73.5
     }
   },
   "results": [
@@ -72,10 +72,10 @@
       },
       "hardware": "all",
       "matching": 154,
-      "meanMs": 9.3908,
+      "meanMs": 9.2704,
       "mismatchLines": [],
-      "p95Ms": 10.238,
-      "peakMiB": 301.94,
+      "p95Ms": 9.7144,
+      "peakMiB": 256.53,
       "plan": {
         "GPU": 1452
       },
@@ -83,8 +83,8 @@
       "trace": {
         "aneEvaluations": 0,
         "cpuBNNSSamples": 0,
-        "metalCompleted": 784,
-        "mpsEncodes": 56,
+        "metalCompleted": 798,
+        "mpsEncodes": 57,
         "neuralPeakBytes": 0,
         "observed": [
           "GPU"
@@ -122,17 +122,17 @@
       },
       "hardware": "cpuOnly",
       "matching": 154,
-      "meanMs": 6.6772,
+      "meanMs": 6.7732,
       "mismatchLines": [],
-      "p95Ms": 7.0877,
-      "peakMiB": 128.49,
+      "p95Ms": 7.2288,
+      "peakMiB": 151.45,
       "plan": {
         "CPU": 1452
       },
       "precision": "fp32",
       "trace": {
         "aneEvaluations": 0,
-        "cpuBNNSSamples": 387,
+        "cpuBNNSSamples": 382,
         "metalCompleted": 0,
         "mpsEncodes": 0,
         "neuralPeakBytes": 0,
@@ -172,10 +172,10 @@
       },
       "hardware": "cpuAndGPU",
       "matching": 154,
-      "meanMs": 9.3593,
+      "meanMs": 9.1449,
       "mismatchLines": [],
-      "p95Ms": 10.2274,
-      "peakMiB": 267.52,
+      "p95Ms": 9.5123,
+      "peakMiB": 262.8,
       "plan": {
         "GPU": 1452
       },
@@ -183,8 +183,8 @@
       "trace": {
         "aneEvaluations": 0,
         "cpuBNNSSamples": 0,
-        "metalCompleted": 784,
-        "mpsEncodes": 56,
+        "metalCompleted": 798,
+        "mpsEncodes": 57,
         "neuralPeakBytes": 0,
         "observed": [
           "GPU"
@@ -222,10 +222,10 @@
       },
       "hardware": "all",
       "matching": 24,
-      "meanMs": 10.4948,
+      "meanMs": 10.3619,
       "mismatchLines": [],
-      "p95Ms": 11.2782,
-      "peakMiB": 283.27,
+      "p95Ms": 11.8542,
+      "peakMiB": 301.49,
       "plan": {
         "GPU": 1452
       },
@@ -233,8 +233,8 @@
       "trace": {
         "aneEvaluations": 0,
         "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
+        "metalCompleted": 855,
+        "mpsEncodes": 57,
         "neuralPeakBytes": 0,
         "observed": [
           "GPU"
@@ -272,10 +272,10 @@
       },
       "hardware": "cpuOnly",
       "matching": 24,
-      "meanMs": 9.1233,
+      "meanMs": 9.0193,
       "mismatchLines": [],
-      "p95Ms": 9.6297,
-      "peakMiB": 135.38,
+      "p95Ms": 9.3113,
+      "peakMiB": 164.49,
       "plan": {
         "CPU": 1452
       },
@@ -322,10 +322,10 @@
       },
       "hardware": "cpuAndGPU",
       "matching": 24,
-      "meanMs": 10.5375,
+      "meanMs": 10.2288,
       "mismatchLines": [],
-      "p95Ms": 11.8581,
-      "peakMiB": 296.49,
+      "p95Ms": 10.6371,
+      "peakMiB": 344.24,
       "plan": {
         "GPU": 1452
       },
@@ -333,8 +333,8 @@
       "trace": {
         "aneEvaluations": 0,
         "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
+        "metalCompleted": 855,
+        "mpsEncodes": 57,
         "neuralPeakBytes": 0,
         "observed": [
           "GPU"
@@ -372,10 +372,10 @@
       },
       "hardware": "all",
       "matching": 24,
-      "meanMs": 10.3787,
+      "meanMs": 10.2965,
       "mismatchLines": [],
-      "p95Ms": 10.9692,
-      "peakMiB": 286.42,
+      "p95Ms": 11.0915,
+      "peakMiB": 308.2,
       "plan": {
         "GPU": 1452
       },
@@ -383,8 +383,8 @@
       "trace": {
         "aneEvaluations": 0,
         "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
+        "metalCompleted": 855,
+        "mpsEncodes": 57,
         "neuralPeakBytes": 0,
         "observed": [
           "GPU"
@@ -422,17 +422,17 @@
       },
       "hardware": "cpuOnly",
       "matching": 24,
-      "meanMs": 9.1637,
+      "meanMs": 9.0287,
       "mismatchLines": [],
-      "p95Ms": 9.7136,
-      "peakMiB": 135.36,
+      "p95Ms": 9.3344,
+      "peakMiB": 164.47,
       "plan": {
         "CPU": 1452
       },
       "precision": "fp32",
       "trace": {
         "aneEvaluations": 0,
-        "cpuBNNSSamples": 533,
+        "cpuBNNSSamples": 537,
         "metalCompleted": 0,
         "mpsEncodes": 0,
         "neuralPeakBytes": 0,
@@ -472,10 +472,10 @@
       },
       "hardware": "cpuAndGPU",
       "matching": 24,
-      "meanMs": 10.4794,
+      "meanMs": 10.1746,
       "mismatchLines": [],
-      "p95Ms": 11.4815,
-      "peakMiB": 291.92,
+      "p95Ms": 10.5403,
+      "peakMiB": 299.27,
       "plan": {
         "GPU": 1452
       },
@@ -483,8 +483,8 @@
       "trace": {
         "aneEvaluations": 0,
         "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
+        "metalCompleted": 855,
+        "mpsEncodes": 57,
         "neuralPeakBytes": 0,
         "observed": [
           "GPU"
