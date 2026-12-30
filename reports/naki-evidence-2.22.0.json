@@ -1,0 +1,2876 @@
+{
+  "host": "438eed8f3ee805b4efcec1b398384fc063d74aaf",
+  "excludedAttempt": {
+    "commit": "e06fa6459bbfbbae4a7737437b84215b3478c7c5",
+    "original": {
+      "counts": {
+        "detected": 377,
+        "timeout": 1
+      },
+      "total": 378,
+      "elapsed": 7133.53
+    },
+    "reviewed": {
+      "detected": 370,
+      "timeout": 8
+    },
+    "credited": 0
+  },
+  "finalTestCount": 378,
+  "rechecked": 115,
+  "records": [
+    {
+      "id": "LiqiOperationStore-433-030",
+      "mutantSHA256": "b7bb2cb951b06398c94550f292b262339e6338a33f6ed3249e79f77cdebf98c2",
+      "excludedFirstRun": {
+        "id": "LiqiOperationStore-433-030",
+        "status": "detected",
+        "reviewed": "timeout",
+        "mutantSHA256": "b7bb2cb951b06398c94550f292b262339e6338a33f6ed3249e79f77cdebf98c2",
+        "logSHA256": "7428af2e3efeedbfdc2bcbc0743dd7b8f362ef2702aabd551791088a24bc321b"
+      },
+      "shutdownDiagnostic": null,
+      "verified": [
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "24da7c64f1f30f61c6a1ae0dfa6e393d7db4ccd8e010ef3dcda8f8dc5597e4a9",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MiaiBot-110-017",
+      "mutantSHA256": "39020df9f449ab47bad32ca4d2d0330bd45c68fc6d8d055dd27682d67336bf9a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "MiaiBot-110-017",
+        "logSHA256": "f38415e6b82e32ea108ad24ce68b45cfb842aa77cc2b1324cbb4df19d78a035e",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "f38415e6b82e32ea108ad24ce68b45cfb842aa77cc2b1324cbb4df19d78a035e",
+          "failed": [
+            "testPendingWorkResetAndCancellation"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "82051e88c354b5ebccd589db60f63fc77d7758cb71e9599de4154158a6307d9b",
+          "failed": [
+            "testPendingWorkResetAndCancellation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ReplayTools-169-074",
+      "mutantSHA256": "53719acf9bdd0d96a76acc079a8b0408e22c7ca99a9f54481355966e4edd27dd",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "ReplayTools-169-074",
+        "logSHA256": "493b7729e5e081b3269a92543cfb6f8ee3bb48310fcbf419cf53dc5fc7344c48",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "493b7729e5e081b3269a92543cfb6f8ee3bb48310fcbf419cf53dc5fc7344c48",
+          "failed": [
+            "testExplicitReplaySeatAndSources"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "785e83c96b7569fcd19cb51e20b8a751255415026380e39daf0bc6a0360b77b4",
+          "failed": [
+            "testExplicitReplaySeatAndSources"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "d3cd1faebcb14f20a2c08ee358f79a029be83113f6ae5375701977a6600c76ea",
+          "failed": [
+            "testExplicitReplaySeatAndSources"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim-accept",
+      "mutantSHA256": "482bb149d892c95fb93984f9224c34035a43b9695c39caad8cb06a93ed354154",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "claim-accept",
+        "logSHA256": "277895f70cb22c58c75ea31659129a11447e89dc6af913cf883a77ddb4cbb7a2",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "277895f70cb22c58c75ea31659129a11447e89dc6af913cf883a77ddb4cbb7a2",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3e377a703b0afd67ba61daf1895f9fb1cbc04de39bf9e69e230ba94a22b2997c",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "929d433572beb2b5934fd2569336933fa705e6ee2c883f2ab3e3f8aa81f33c87",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim-cancel",
+      "mutantSHA256": "c59982834bff548c78728b13417de8a7849c8b47f385928e88148bd354aabde9",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "claim-cancel",
+        "logSHA256": "3480e5cfc7b2d6fbac57003e5823f51c12f1a194b0686710ec40107fd027dbda",
+        "millisecondsAfterCompletedSuite": 313,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3480e5cfc7b2d6fbac57003e5823f51c12f1a194b0686710ec40107fd027dbda",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "739ef8685d1c570a52e8d1adacc74394e2e70bdcf030e9d0a17110cac45407f9",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim-concurrent",
+      "mutantSHA256": "cc60984b69f268c6b85eb5e7a06d452ca442365e42c2ffbb36205fec3cdfc917",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "claim-concurrent",
+        "logSHA256": "55bdfa54ce6e4a31a147e4671788e2ee82aeafb27a6e787457dec1f1051c181f",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "55bdfa54ce6e4a31a147e4671788e2ee82aeafb27a6e787457dec1f1051c181f",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "c48e43c20221294003f00a9efa62f96e546689ebeeda44a30ff754d461d27843",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "8b0a6e35cec50cc82e151896370a70895c0eab5da403efb000785f90715ebc41",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim-identity",
+      "mutantSHA256": "0e1b28fdc43baed8115dc1d7f7fcd0baca9448172e0ef100543bcd588a1f7846",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "claim-identity",
+        "logSHA256": "d516c6d4f84c3de7c29a66191d4e2989f846d22d5a200fde2650a588c778792d",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "d516c6d4f84c3de7c29a66191d4e2989f846d22d5a200fde2650a588c778792d",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "288f2ea2161df3349f9b86fc793174fee233901e20b2b929880de0f6b206a037",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "2c62764b747dd8c9733ae98c7942779d3343477f9603b14b8ae0c67b358860d0",
+          "failed": [
+            "testAutoPlayEngineTests/CancelAndClaimHaveExactlyOneWinner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim-mark",
+      "mutantSHA256": "6533af2532c8d94aa43c77a5069201f934eaa10f4acd2928cc6d5ad62a673c5a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "claim-mark",
+        "logSHA256": "5480f15df47525a31a9e89e82c8d3e9f54a23ba276090f0297524a6cae4bcf8c",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "5480f15df47525a31a9e89e82c8d3e9f54a23ba276090f0297524a6cae4bcf8c",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "45f5eb8d38933ac7537bace6e6040508914b5f51c1dfb5967a80bdcad411fd03",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "57a72670a30ff9bca0fcfed57afc2dcfa208852f7d3d36607f06b53a99e11dac",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim-reset",
+      "mutantSHA256": "af20fe665d3235f535a53bee8a66c6bb5d508d4657a6d7d47149537436961a1e",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "claim-reset",
+        "logSHA256": "8f160370a3b81452c766d8abfabdb4bfe734dd066a3636b191a3f94480c04e2b",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "8f160370a3b81452c766d8abfabdb4bfe734dd066a3636b191a3f94480c04e2b",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "e2c32cdb3683cba60e5c6522efe3a61e7259adb394d0115a803eaeabd20edf63",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "6db1c78cd09f399234b0907b413c8f221ed445f96309f14e09d66b653c7ac1ab",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-blocked",
+      "mutantSHA256": "5344fda2a9e034420e75d45b902a82a710dd86eb6dcf2610f13fdb4d29ad28c6",
+      "excludedFirstRun": {
+        "id": "countdown-blocked",
+        "status": "detected",
+        "reviewed": "timeout",
+        "mutantSHA256": "5344fda2a9e034420e75d45b902a82a710dd86eb6dcf2610f13fdb4d29ad28c6",
+        "logSHA256": "39716fdec3b112c05d33f8fa95ae30b2d1cb0b7463250a2e6fac1cb8957e794b"
+      },
+      "shutdownDiagnostic": null,
+      "verified": [
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "bb996539f3e58d2f889be69f3d429c04aa1cbdf7064d2a56ed8b90eb120d8fef",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-clear",
+      "mutantSHA256": "c550ac638502d5000ad7add95accb051e85efa683347fdc03640beb3bf10e5db",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-clear",
+        "logSHA256": "aeebd6f65b3fb263962cb1081149bfab096e9d0f8564de4dd4a8293e5dc81551",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "aeebd6f65b3fb263962cb1081149bfab096e9d0f8564de4dd4a8293e5dc81551",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownEndsWithOfferAndDoesNotCancelAReplacement"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "45221db087d800151cf4823b3dff8117abc2946aa9e918fec6ad60935d9ef901",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownEndsWithOfferAndDoesNotCancelAReplacement"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "90545ae63ff075a7a1cbe90273f903932e2fa22b94998924de9ae320697d1251",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownEndsWithOfferAndDoesNotCancelAReplacement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-decision",
+      "mutantSHA256": "1a2208713a554b0a90ab2504b78117abecec29909ece8f4a6dddf2fa0bd0a581",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-decision",
+        "logSHA256": "14dd2566e23c58f5e6e5c0b8663ff95e9b355b401d591763a4afcf122ce4892c",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "14dd2566e23c58f5e6e5c0b8663ff95e9b355b401d591763a4afcf122ce4892c",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "efa3d8c2a78b603ecb8cc33597d2578e2920e3a0d0cabc736ebf663f5f0d51eb",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "3930914f30187edf54f33276f2ca2cc6fa21d7598957743d9e07ae557c60a545",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-discard",
+      "mutantSHA256": "64fe6279c741b9af8251294c3cae671ee92e84ccd305acefc5dc978b067db6b4",
+      "excludedFirstRun": {
+        "id": "countdown-discard",
+        "status": "detected",
+        "reviewed": "timeout",
+        "mutantSHA256": "64fe6279c741b9af8251294c3cae671ee92e84ccd305acefc5dc978b067db6b4",
+        "logSHA256": "f340642fe27d2ce02dab541725a49f5e30565d720bffe53c9d22ff5ede4e09d1"
+      },
+      "shutdownDiagnostic": {
+        "id": "countdown-discard",
+        "logSHA256": "b3dcd4fdb578d2f84ab3a36bc0bab0e5658d16ff5e237692a50cb6413441e22c",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "b3dcd4fdb578d2f84ab3a36bc0bab0e5658d16ff5e237692a50cb6413441e22c",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "413668694a93dea03b4ecb731e814c82a28aab5db6ae190c82c482ec1b828795",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "c9eb4d36120dbe6799274304e97beee8f4fa4aa8b7c22ae6001cebf71f2568e0",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-expiry",
+      "mutantSHA256": "961e2f7d34ec27e6e0fe0426cca03e98c2b0102ab881f02cf3182e240edae434",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-expiry",
+        "logSHA256": "235c9c5812b5ae4be2b887a16d25f5aae4f3ecc8654bb1138b24af887ab66f7c",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "235c9c5812b5ae4be2b887a16d25f5aae4f3ecc8654bb1138b24af887ab66f7c",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "21f67325dfe2366c7305caffe184eb9ac7259161d2b089dde57c9bc361a50734",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "f9b98f9a6ebbaf63b903ae6c222668816e8c635eeba5847127c422489176e1da",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-hora",
+      "mutantSHA256": "6ab905636075f353cb1690897052ed3e1783fde7665f89d180caf651573209a6",
+      "excludedFirstRun": {
+        "id": "countdown-hora",
+        "status": "detected",
+        "reviewed": "timeout",
+        "mutantSHA256": "6ab905636075f353cb1690897052ed3e1783fde7665f89d180caf651573209a6",
+        "logSHA256": "e160c6577e7560b80811a11560236f4572e3ed5792da12d638643e2dc8ae81ee"
+      },
+      "shutdownDiagnostic": null,
+      "verified": [
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "e897eb04ae8b38d3c37e5f070dbb5576833d02858c389b40c73d64da5758dc06",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-live",
+      "mutantSHA256": "33073f21ce5faf452d6de254d0f82cf938027d4a793fbff897f5d5a758b581a8",
+      "excludedFirstRun": {
+        "id": "countdown-live",
+        "status": "detected",
+        "reviewed": "timeout",
+        "mutantSHA256": "33073f21ce5faf452d6de254d0f82cf938027d4a793fbff897f5d5a758b581a8",
+        "logSHA256": "71485ff0d6e5ff39465473deabb43f7295c529ffa5438ef949840a9ebd2061bb"
+      },
+      "shutdownDiagnostic": {
+        "id": "countdown-live",
+        "logSHA256": "82ef64bb510d0b4509854cc4f0df2c2aad8bb53286c0f5662ecea891d75766ce",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "82ef64bb510d0b4509854cc4f0df2c2aad8bb53286c0f5662ecea891d75766ce",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "c576058bbb61e373d20c0b87b9e2374ebd2144732027651540002f74bdf92c0b",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "333bc546f29d0cd0af7f0557a1448367efdfa6453c269e211fcbe9fe7535de95",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-manual",
+      "mutantSHA256": "22de1466945823807ec30c072e7b09b77c354af2233047c282e615fe363ebc9e",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-manual",
+        "logSHA256": "3e329fb92677741099fa625ee46f65912f97167442ce3bde49f24685d831a457",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3e329fb92677741099fa625ee46f65912f97167442ce3bde49f24685d831a457",
+          "failed": [
+            "testAutoPlayEngineTests/ManualReplacesSameOfferDelayButRecommendationWakeDoesNot"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "70fc1fadfd9a525f98a4089ae89fc11b2ab2768c28ae8588ae2f42a94a979183",
+          "failed": [
+            "testAutoPlayEngineTests/ManualReplacesSameOfferDelayButRecommendationWakeDoesNot"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "769559f4da47b420d0a0f7d922aab3b3231e3e16ed0a3e50724ec1a61575ab91",
+          "failed": [
+            "testAutoPlayEngineTests/ManualReplacesSameOfferDelayButRecommendationWakeDoesNot"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-notification",
+      "mutantSHA256": "9c5db8e31c41b798803a359860357a525bcd99ca5fc21af904a88efe60b281da",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-notification",
+        "logSHA256": "52757c4447ccbe2177fb857a388353b60ba34aecbc2187c7fa53fbb88149ab7e",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "52757c4447ccbe2177fb857a388353b60ba34aecbc2187c7fa53fbb88149ab7e",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "0820e31b0076ed099598f72759a6c289709c447860ea9e0992066514e5ed7cb0",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "506f0ac72055ffa9f5ef5d128169502f7bb2763e4edf4746d5f73143d4f55c4d",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-outdated",
+      "mutantSHA256": "7c0b0a807df44e8f7ce1c4a6bae98e10352b5829eec38db5d52c4d2205c30c18",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-outdated",
+        "logSHA256": "8278a7fe48f5d5c2b3feadb1345873e9ee89acd2e6bd3d7edd049f2f4a9214ce",
+        "millisecondsAfterCompletedSuite": 308,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "8278a7fe48f5d5c2b3feadb1345873e9ee89acd2e6bd3d7edd049f2f4a9214ce",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "949927f52f1bf957a24b8467a1825b19931337e80fdf84713b8bee394a5ed7a2",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-pass",
+      "mutantSHA256": "937e51d884bbcfcf6e486eb95484931d099a7beb024fe811f139694c14ccbb1d",
+      "excludedFirstRun": {
+        "id": "countdown-pass",
+        "status": "detected",
+        "reviewed": "timeout",
+        "mutantSHA256": "937e51d884bbcfcf6e486eb95484931d099a7beb024fe811f139694c14ccbb1d",
+        "logSHA256": "9c35d836d737206ba8a49e75a9a9f78fc0523f94e661f6bbfba3d434b4799b1f"
+      },
+      "shutdownDiagnostic": {
+        "id": "countdown-pass",
+        "logSHA256": "87812c1aaca785a58ff1a358efb04be1eb26e42fbe15c7bc671ae2c11f947564",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "87812c1aaca785a58ff1a358efb04be1eb26e42fbe15c7bc671ae2c11f947564",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "ab9a7f604be6149f0fd812b2ff3d688c915058f90db87703190384cc56e22c64",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "29bdcee9d6b1c3915526f0271c6048dac2cca76cb2f2881b31184c2d0df9db92",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-pass-cancel",
+      "mutantSHA256": "0505e363d1b3fce8030797cc71ad5494e17affd2ec57e47bdaa1790ea1b4d5b4",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-pass-cancel",
+        "logSHA256": "9d10bf8b7f7f7aa6ddaaa53252b264ac71087be2217e4a4a639554cb98213a41",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "9d10bf8b7f7f7aa6ddaaa53252b264ac71087be2217e4a4a639554cb98213a41",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "5961d0e625386ba6729c63ed38894721903c855390a1d9f30b0b9cbe75e0ce44",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "af02b1a150eac24cdecda9830afbc2aeaa2743670767941ca91cf4e8e3206e47",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-poll",
+      "mutantSHA256": "e26277895c2b70366b2a77f8fc7a1f1e6e303998314fbfc61b424cfda6edbffc",
+      "excludedFirstRun": {
+        "id": "countdown-poll",
+        "status": "detected",
+        "reviewed": "timeout",
+        "mutantSHA256": "e26277895c2b70366b2a77f8fc7a1f1e6e303998314fbfc61b424cfda6edbffc",
+        "logSHA256": "26b14fc8de25ef93019323bebeb709e5d7916540b2ce427740cc8ad9e951e884"
+      },
+      "shutdownDiagnostic": null,
+      "verified": [
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "46ccf70dadc5e3806f4ff594fe41cbad4649a1b33fca93b36e0280375aa710b4",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-preview",
+      "mutantSHA256": "41dc21e09fdea96898abcbf643a68324a5e9142b168c5f0ebe2deaee8c0582e6",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-preview",
+        "logSHA256": "c6a56185c25992fd98946a9112fc382667e234ae05704921ce4051a6da0ef439",
+        "millisecondsAfterCompletedSuite": 308,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "c6a56185c25992fd98946a9112fc382667e234ae05704921ce4051a6da0ef439",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "a9973d41873e137a53e981236f4b6933a9b92f8bbc0229d14ee54246fd25f397",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "e0b3711aa53cdb4242f434a8de5b62717b3a38338abde89a3e272703860142fc",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownCancellationLocksOnlyThisOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-replace",
+      "mutantSHA256": "ce809be54e5dc21687080cf066758a65fe9a10e006cda6fa0cfc0dd527f660d2",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-replace",
+        "logSHA256": "8ced23a4190745176c20b91ee110b112d06ec0766a6f7db45ef3069ed794883f",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "8ced23a4190745176c20b91ee110b112d06ec0766a6f7db45ef3069ed794883f",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3cd4f73ea3e67e0ef21990d1741380e31d5c0a1d23705189e5a0687f93c122b6",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "5f0639a2baf20dfe1ea19c20e94715eb438035906d00a6ff5fe061adfe4ace2e",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-retry",
+      "mutantSHA256": "62cf7f4c3c10f73c2931b7aec1c982cf599f257a9afcbce1384793e0b7e6dbdf",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-retry",
+        "logSHA256": "b55eddc0864495abf6372917ae9d6bda200ac344626078fc2096a4d0eee432ec",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "b55eddc0864495abf6372917ae9d6bda200ac344626078fc2096a4d0eee432ec",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "968c6c3afa3fc229f69b098f7da1323a678d0e42394497c71b577084d0f591d1",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "cafb9e669d64ca88a8dc3b5f7d314b6348aae46ec771396fc9f5b1832d91cb8b",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownExpiresBeforeSendAndCannotRecallOrRetryAsFresh"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-stale-pass",
+      "mutantSHA256": "b7bd81c217322cd90bc1147abf8bc772325dd3cfb4c7382e63b0fbd3e7ff5d91",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-stale-pass",
+        "logSHA256": "4fe77fea9589963942466ca349e64a912c8a877776e5e001efd2475005fd2059",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "4fe77fea9589963942466ca349e64a912c8a877776e5e001efd2475005fd2059",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "2bb7ec9938fbd72947fc8d6a50f8327fcc0c14b6f1038aba750459d3f1b5a7fc",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "2e72236e2478e3fbd44aa76323bac9579604a102c24e0eaeaae7ef19acdeaecb",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownRefusesChangedDecisionAndStalePass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown-supersede",
+      "mutantSHA256": "bfac213779062c092227e45e79e44330bfcfe8f678509a3c126cf243d5e4efde",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "countdown-supersede",
+        "logSHA256": "32ed8cff65efbbd06ff696e6d79207be70509d442012798c7301b626df17fea6",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "32ed8cff65efbbd06ff696e6d79207be70509d442012798c7301b626df17fea6",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownEndsWithOfferAndDoesNotCancelAReplacement"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "17a637e9409ed8ec8fd0f6818c6229f65a6cd686410bea8c287f3db1a73f6eb0",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownEndsWithOfferAndDoesNotCancelAReplacement"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "549b64b649ca0b1326f517228641348c30c4a879e6017594fa65f80d3fe4c5e8",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownEndsWithOfferAndDoesNotCancelAReplacement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-animation",
+      "mutantSHA256": "451b0c933bdaabb048b8754302bac6a9458e44e8c8196799912891c7a7e0570d",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-animation",
+        "logSHA256": "3b4ec0ef8f22e32f7f4fd04ecbd1039011a672140c98f120324973744e8c4718",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3b4ec0ef8f22e32f7f4fd04ecbd1039011a672140c98f120324973744e8c4718",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "bf63bef5e29e557cc27dc67608b70f42d67d32ac986a4700431911a58a2611d5",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "6333cca7644645316301ea4ecb714f759e26aa5a8c56e1975664076ddaef091e",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-deadline",
+      "mutantSHA256": "31c7c570969d5b0e7dc463d80d2c1313e704c17a159333eac4b2557cedfaef6a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-deadline",
+        "logSHA256": "4640818288f13fc32ce96a5feb30403d3d9f1ba74d1b02c924619c0b66d8b1bd",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "4640818288f13fc32ce96a5feb30403d3d9f1ba74d1b02c924619c0b66d8b1bd",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3b056f21cd606ee03eb2979c4153fb3008b018e2951dd5ad82948651bbe0a00e",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "1cc12baa4cbaf0df4cba21b93fb33768040091e51d71d825d992612ba91d8e91",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-elapsed",
+      "mutantSHA256": "1a96881a1df888882e54f88921f0a2145536727206e44cc96345491a5b93797a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-elapsed",
+        "logSHA256": "a344be5fca804e6fc84c66f03a858385261cf7093e3f8fbaacd6f18d806312ec",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "a344be5fca804e6fc84c66f03a858385261cf7093e3f8fbaacd6f18d806312ec",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "8e30b6a3684a0a709680cdd7b0bfb73f48f6265cbf19a4685b6cf3f0f38853fa",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-extra",
+      "mutantSHA256": "db89adabebeceb0ab0cb24aac9375e07242bdf6f9dd89386cdab7777c3afc111",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-extra",
+        "logSHA256": "7c646d42b3e35d3b2355338d6fe995ffa1be80b882a0d052ef081c2feacb91ed",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "7c646d42b3e35d3b2355338d6fe995ffa1be80b882a0d052ef081c2feacb91ed",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "f6e8463743e9dabce68b8a37a4f3992d9c780e1182eab896d9d89e4084e937cc",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-finite",
+      "mutantSHA256": "6f01acb2c0f41d6073b5887ee7524ebc3730f1628f55f5340eb324617554982e",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-finite",
+        "logSHA256": "d63d6f4167d7ce5e83ee0de495d8d84a92130754d977d69f4e4a32a314baa746",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "d63d6f4167d7ce5e83ee0de495d8d84a92130754d977d69f4e4a32a314baa746",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "ff6e027a1013ffd8024b09618c4fc89870dcff8cab6200fecb8cdbbbef8a610a",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-fixed",
+      "mutantSHA256": "68cdd3269392a211607589a5ead0928786cefacccc180206c6aa9568645e616e",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-fixed",
+        "logSHA256": "8cf41d7eeffadce887908e99a028f129c6ed6c60f6767ef1f5b86427933ca6dd",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "8cf41d7eeffadce887908e99a028f129c6ed6c60f6767ef1f5b86427933ca6dd",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "4ac2f250b457a92948a2271b5185bb1a5157cc90fef0daa7847bb4b1c9764ee1",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "6586f5def353a24fbab7b35637a0a28d747310571068b1a186a9eaf3dcc9d3a9",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-limit",
+      "mutantSHA256": "9c9f4a892c8a5f36c49169c0d40ed97ebb95c546bf359e148b42b2c97a663365",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-limit",
+        "logSHA256": "756fdfe6f1465b20f338c3ff59f77921fa3aa750c54acbc4e62ca3005e2c932d",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "756fdfe6f1465b20f338c3ff59f77921fa3aa750c54acbc4e62ca3005e2c932d",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "459e4a1a48a9c635e3ca69f7b7e52c3e58022d22e5f03bbbe8c26fa46de949ab",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "58084cd21288f4a6c4b15c11d11e2b2f88bf45082fe3132ee9705d1dec6a9cae",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-millis",
+      "mutantSHA256": "2bebf619bc0623056ab92c5c31a969a6da55d77b577ff56eccf5ff15d5dc83c8",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-millis",
+        "logSHA256": "8f417e02f90e44b3ea7b8db7e368d3f6a2e3f05afd4bfcfdbd9b9be940bf14e2",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "8f417e02f90e44b3ea7b8db7e368d3f6a2e3f05afd4bfcfdbd9b9be940bf14e2",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "6a780ee3dfd002fcd1b1c07e1548c9b464d99cc24438aa092ee8bdae11aad27f",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "e14b064fe8ac08a111901b31908848bc7f516087e4683426932ede8187f1efa7",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-minimum",
+      "mutantSHA256": "99674d07665e7fa086cfbfb8438167dba3fc99be5fb1f558d524bddb48e58ce7",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-minimum",
+        "logSHA256": "bb5d94a731dfaec94e22422f468407f880b7641091b01e4f076c27b5f09b3aba",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "bb5d94a731dfaec94e22422f468407f880b7641091b01e4f076c27b5f09b3aba",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "dcd9dadf497c431a236fa9c59bf29da5d5830a8ba0178bd01092c5d9271e771f",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "48d6e2bc6d734a13f84dec43bfa9b2c9a10ed75283d4f5f81f0f07ec71a1eba5",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-progress",
+      "mutantSHA256": "625fb3933a9d4c69f132c3668e93f87df1a207b040a41e7ca0458fb16595960c",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-progress",
+        "logSHA256": "68d757c7313b3ba918a7eb9f67df6a68ac438f3b10191cf8ced270425bc32815",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "68d757c7313b3ba918a7eb9f67df6a68ac438f3b10191cf8ced270425bc32815",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "a155ffdb64e4248768fb9467bb53f325a950072253606e9aa147035bb6eeb90a",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "1bca2e9d6f107dffce1220c017fee4153add881fe5637883b12d9abc90bf27ca",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-remaining",
+      "mutantSHA256": "ccb3d2754d55d23d300b11a15bf90adc37de7a64ab375e91f0fd2f6e7819824d",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-remaining",
+        "logSHA256": "43f664ab5d699e33d197ba269e8d53d18443e0907bdf19a9489e368377698137",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "43f664ab5d699e33d197ba269e8d53d18443e0907bdf19a9489e368377698137",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "ade97b54fa6d9eee3a3d5cc01af2fe9eb45743cd4d1e71b6b32ddf0d249d5c29",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "b9752092fb64da6de81ca21dc0f84bbee56c9479bbd6817d8d59f455188f0fc5",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-rounding",
+      "mutantSHA256": "875379c785a5e27053ad4bc55b1f863e0b8848fc6d401495b79641625bb5a2b8",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-rounding",
+        "logSHA256": "59f1ea3f040843c97555113eb290431be59e676ef647c6f7e49da2999178be39",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "59f1ea3f040843c97555113eb290431be59e676ef647c6f7e49da2999178be39",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "029743542534a53dfef5813e5745f5d0232e92e8ab82f383137bb6e2a841c31a",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "69e43527fd30af4bb77ca6144c0a77e707e0b9a0181addce934823ddeaccc8fa",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-unknown",
+      "mutantSHA256": "2c4ff9fd42410a37e290e6bb46f11028a2348c840ecf02c9029211bcad3cc42a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-unknown",
+        "logSHA256": "185ef08c3fc098dd847233974d1aeda1fa57da7728f8bbaeb309b9a7bdbf9bb8",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "185ef08c3fc098dd847233974d1aeda1fa57da7728f8bbaeb309b9a7bdbf9bb8",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "39861b8281cdfbf1db82ac34a9ec210ec33a4e864231083dd9942234a4786552",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "69b489e540a14a65c6156775f4142addf58dd658f3a11b46aa42a2b73f5fb56f",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delay-visible",
+      "mutantSHA256": "8278cbf17d1cc12913272aef53c8627858d4025cf208a3fec3d853e14a06b969",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "delay-visible",
+        "logSHA256": "71dd05dc91955f28937edd5629dbf89eba119e612c1c4b39e480d8b6688947c6",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "71dd05dc91955f28937edd5629dbf89eba119e612c1c4b39e480d8b6688947c6",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "33d4a217d4f22f80a9d2a69ad80ff74071d3eac37b64b8bd10904795275148a2",
+          "failed": [
+            "testAutoPlayEngineTests/CountdownPolicyUsesAnimationAgeAndDeadline"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "display-hardware",
+      "mutantSHA256": "f4b272208ff225ae24f475b5632a0882fbb4e583bf2f385e17fbf4fad6de8509",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "display-hardware",
+        "logSHA256": "6f1a4c7572c687263f80c83291504334e34e1cc4032d35a7e0870e2b744aba75",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "6f1a4c7572c687263f80c83291504334e34e1cc4032d35a7e0870e2b744aba75",
+          "failed": [
+            "testYonmaIndependentLoadAndStatusLabels"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "777447db58bb83fe5e9f4ab5baefcb2c183a94149fb442eaa4d13fd378fb479d",
+          "failed": [
+            "testYonmaIndependentLoadAndStatusLabels"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "display-unavailable",
+      "mutantSHA256": "2207dc47479d51c3ed7158a32140f0f75c1de36b032bdf660b98d43e33aca02e",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "display-unavailable",
+        "logSHA256": "3fe9d9b58c896a9a33f0342142a5e78af3e36c31c8151b114cbc5999bade2804",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3fe9d9b58c896a9a33f0342142a5e78af3e36c31c8151b114cbc5999bade2804",
+          "failed": [
+            "testYonmaIndependentLoadAndStatusLabels"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "173d64ebcf2ef4424ebc41a82f844c95933121e6504bbb131ef4bab36c801569",
+          "failed": [
+            "testYonmaIndependentLoadAndStatusLabels"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "executor-claim",
+      "mutantSHA256": "c0e6764d0d0f74d89db1155175c828b366d446068e3d2d3b34f9e29658aefe5b",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "executor-claim",
+        "logSHA256": "5a5c1ef006c55c81d23ce10e67210f9370f335f4e7b9e2bf36d2ebaefe62fc43",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "5a5c1ef006c55c81d23ce10e67210f9370f335f4e7b9e2bf36d2ebaefe62fc43",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "1ac49957c19c436ee8644cca471a9a4b4fd0e47894cfc565f30d90b74b9549a9",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "49da7ff823038020c053e1f94fa87874fa661cc4fc9b3f9511cbc3b5750df465",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "executor-gate",
+      "mutantSHA256": "b2d5405738f7ef2a6d62428e458043185e3de7cf0d5bdcb78884dd9a4c34f989",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "executor-gate",
+        "logSHA256": "c59897a7b974208844ed0405b4828745bf97193fc234db98cfa8e9ee6e5e4c1e",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "c59897a7b974208844ed0405b4828745bf97193fc234db98cfa8e9ee6e5e4c1e",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "ee2ddf6cca6faa612363b325e5a3d2903516303de638db94ae25b74c55481154",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "387693d5f51c80fd65719c58484ed60e53f0a7b949edfecd9170fc323f5e0e87",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gameview-notice",
+      "mutantSHA256": "1add2a7880d7fcaf96d80cdf548139d6d40cdb0b3e2ad62aa704c9d731ad9c3a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "gameview-notice",
+        "logSHA256": "6665cd14604d1d4ca200b7fa776bd6f001d3685935f24c7b22e0fbe282d7e2b7",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "6665cd14604d1d4ca200b7fa776bd6f001d3685935f24c7b22e0fbe282d7e2b7",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "ac498fdbf172299a22caa22d0762bb07f03b80f624a01247750d42666a42e816",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gameview-reset",
+      "mutantSHA256": "9a1fd619137a4a2e2649fec844534dc15e2c6f3d7b6afe59ae22d303e979f641",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "gameview-reset",
+        "logSHA256": "4d3e09ca00b900030089743ecefab198196253155e22e72da450a618c8f4327e",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "4d3e09ca00b900030089743ecefab198196253155e22e72da450a618c8f4327e",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "ad9f9ee6e8b8ce9084e9f4ebd3c88b4168994a81133f69840941cdb42b74a3e2",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity-identifier",
+      "mutantSHA256": "945363f1a79c7ba39cdd0f8d07e47c0abc1f848b0f463f1eab879b325412f0bd",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "identity-identifier",
+        "logSHA256": "534929c75098a2c7261e34340e6dbfec4c374556bdc98f03f5f009feb444e03c",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "534929c75098a2c7261e34340e6dbfec4c374556bdc98f03f5f009feb444e03c",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "d550a968e2686a380254d46175f63168ee85514c367aae22d37f2d58d141f8b7",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity-local",
+      "mutantSHA256": "c78117f60a8726d7b14526409b8d7f392b8b89b4fea8531fb2e28a9e894c4f6e",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "identity-local",
+        "logSHA256": "d91d07ebbdb3b8031c28d8d760fd1f1b86889c37c7ab3b05d5648096a574d95a",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "d91d07ebbdb3b8031c28d8d760fd1f1b86889c37c7ab3b05d5648096a574d95a",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "45e8528fa3837c923a1e9a5d7a971867d1d14b2d2e0787639bf807a2f18f8b98",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "b4db87572a390baf5c8d5575e688056cfa75bbecc41203487d51dda0fce5dce5",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity-players",
+      "mutantSHA256": "6215aa29617de5a276f629ca3cd1c56f61d685c212c26a8c245cd2595a109fc4",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "identity-players",
+        "logSHA256": "cb786fdca2ac40077e33cf632ba15b7d12b7e8dd373b644df3e069770277e1cb",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "cb786fdca2ac40077e33cf632ba15b7d12b7e8dd373b644df3e069770277e1cb",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "1908bfcaebaa5a140436309c60588e60beba775fd0493b57027b1b2b5cc613ee",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "2aa45ba6b046c4a7e0a48d013c9ffa72b6d022772a16e6fc0e3b99491c7c0231",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity-source",
+      "mutantSHA256": "ff2b665c6d7c265a0f4f302f600caa8c05f2cb9cc3feb0bc8fa2505b6471eb17",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "identity-source",
+        "logSHA256": "8bfef2d893027862780f78960d524239fed0a24b57428ef71303b6d5f881f54c",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "8bfef2d893027862780f78960d524239fed0a24b57428ef71303b6d5f881f54c",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "e768751094849d83516a718a472e03fdc9fba944c1447e666b4e96cdfb6ae377",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "e9dfde4f7fd7c1e49b094df7dfda2f30c596af35d42bdbfc62db331dc84ca30e",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity-table",
+      "mutantSHA256": "280bf885ebaab383ea94cb3908897835c630bf2368acf90e10cd64c021859f4c",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "identity-table",
+        "logSHA256": "eb1c38f4bab7c68d211a2f824331ed06f92e8d02213dffd4f152f456718c67b1",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "eb1c38f4bab7c68d211a2f824331ed06f92e8d02213dffd4f152f456718c67b1",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "42a134dac584bddcbecc94c73c72fabb3aa6d59eb7712c286fd5de9f9341d225",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity-title",
+      "mutantSHA256": "2ddbdd1708f65d3a47b4870af998f4e5457e4805e3522b85b5a97960e11ea555",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "identity-title",
+        "logSHA256": "2d040918aafd1905af451392198ab6578c3de71385b6d38a62278494d8972404",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "2d040918aafd1905af451392198ab6578c3de71385b6d38a62278494d8972404",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "d57ca11dcdcd8cdb28a7070dbfad6731391d2fc6e4a4607b1ffc7496a82783d2",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "3e61f62e98021f24a5e4a4fc93a4dc609a1c109b03a6cb54442d4c1abd8606a3",
+          "failed": [
+            "testModelIdentityPerDecisionAndHardware"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inference-round-identity",
+      "mutantSHA256": "c0f3282dbf76103d538bf3273d3a31ecd8e036957ce110a02d0ee73edaee836d",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "inference-round-identity",
+        "logSHA256": "1bb1112b93984c04073ddb64306ab026f14097ca436af905f4cc42811ca628cc",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "1bb1112b93984c04073ddb64306ab026f14097ca436af905f4cc42811ca628cc",
+          "failed": [
+            "testPendingWorkResetAndCancellation"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "bb090d3049da0ce42ce41e9c3cd7500c8a61314bdb8f679ac0287bbf5124134e",
+          "failed": [
+            "testPendingWorkResetAndCancellation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inference-store",
+      "mutantSHA256": "d6a5509bbb6b316888fd78a37ec80613655c0c8cf1702bdd988f80a7c8550680",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "inference-store",
+        "logSHA256": "2cc38f255ef051e0194a1bd74c9f62438451d9c852a868086558d8a0e4e5fdd8",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "2cc38f255ef051e0194a1bd74c9f62438451d9c852a868086558d8a0e4e5fdd8",
+          "failed": [
+            "testIndependentEnginesAndRecovery"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "b236ba603ff439d4ceac92f90845f94cd0dc800c813ff874360d4bb9bb72fa13",
+          "failed": [
+            "testIndependentEnginesAndRecovery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lifecycle-request",
+      "mutantSHA256": "48e8771abc0595078161b06a6e4415d563c9cd95775a347d04c107f4588b2b72",
+      "excludedFirstRun": {
+        "id": "lifecycle-request",
+        "status": "timeout",
+        "reviewed": "timeout",
+        "mutantSHA256": "48e8771abc0595078161b06a6e4415d563c9cd95775a347d04c107f4588b2b72",
+        "logSHA256": "f9722f82b5210d6c1f55d622e60210e7ea8a5c3b4215f90c845895234238b751"
+      },
+      "shutdownDiagnostic": null,
+      "verified": [
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "f7a7d68eb3c722f51ddf9acac9500c23c7e32bbeab6a788c9ae4a973f5d0fd90",
+          "failed": [
+            "testTemporaryLengthBelongsOnlyToLiveGame"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mapping-dedup",
+      "mutantSHA256": "068c308e5e83c91a9330c6979fe45ed050e7faf61381785022389f8c93212e25",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "mapping-dedup",
+        "logSHA256": "b773b2a59bceda6e2fd311b0f2cc4820c43ed40d75db380d2a26664e8eed6577",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "b773b2a59bceda6e2fd311b0f2cc4820c43ed40d75db380d2a26664e8eed6577",
+          "failed": [
+            "testMapper"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "2e576a2f1ce067fd1c5d7bf85f6e5dbb475acd18a453aed52cc97d0ee05111fd",
+          "failed": [
+            "testMapper"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "passthrough-gate",
+      "mutantSHA256": "cfe1fe1e1c0786452fc4c8c1ba5a8230fab61c0cb5cfbf8ad6399f37b17db41c",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "passthrough-gate",
+        "logSHA256": "ee5d9b0bf69d5a530259265d5c7f551010b65d353cc52122c774f31f54d0f639",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "ee5d9b0bf69d5a530259265d5c7f551010b65d353cc52122c774f31f54d0f639",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "b3f1cf2cde6148b508baeab5f98196d74ddba8111cbc63b16b38fee7f643d57a",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "3a0f1ffe7852385c16b932b0bcfed8160c00fe5873bbe0a260bd477d5a1d60a5",
+          "failed": [
+            "testAutoPlayEngineTests/CancelledDecisionCannotBypassSenders"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-cloud-never",
+      "mutantSHA256": "27a90128f6902769effda71de0d7d8d408a6b450c2c5644314f1674edb623005",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-cloud-never",
+        "logSHA256": "a1a404fc6ac0cb97d225761acc8582e7f6e8ce7db8048ca55b4960771fcf9e17",
+        "millisecondsAfterCompletedSuite": 1213,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "a1a404fc6ac0cb97d225761acc8582e7f6e8ce7db8048ca55b4960771fcf9e17",
+          "failed": [
+            "testLocalSelectionDoesNotReadCloudKey"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "e11351b37d53c3a48af12a1110b8f6652a2f0bf9731b8186bbed28223c8fe997",
+          "failed": [
+            "testLocalSelectionDoesNotReadCloudKey"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-cloud-reload",
+      "mutantSHA256": "a3123c48ee67f7da0699e655707dde4673d3567cf873d1f843b6d21f4e9ecc5c",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-cloud-reload",
+        "logSHA256": "e202d0eb87bab029bbb6ec7b25d0770932098f13b4d7e385091d10b2376841a9",
+        "millisecondsAfterCompletedSuite": 1213,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "e202d0eb87bab029bbb6ec7b25d0770932098f13b4d7e385091d10b2376841a9",
+          "failed": [
+            "testLocalSelectionDoesNotReadCloudKey"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "19f8f34ea8212faf57dfa5982ee61a2bf6bece7961371caeacb1c35212cfeb2a",
+          "failed": [
+            "testLocalSelectionDoesNotReadCloudKey"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-erase",
+      "mutantSHA256": "6d69b39e01dcd4554c649a86720997a7ce61c794a32b50b57115067e3ced7474",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-erase",
+        "logSHA256": "eeb507e2e88f0267377877a10487ac176e410f2dfd8e89888a032adb2a9872a8",
+        "millisecondsAfterCompletedSuite": 1212,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "eeb507e2e88f0267377877a10487ac176e410f2dfd8e89888a032adb2a9872a8",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "7cecf0777d63a7189da48fb93a85eff7cd7ba8607aa9e595cb2566135f245e9c",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-load-live",
+      "mutantSHA256": "9873ebc2a00935d3e19bbd0ecd89ce61361ebbabd105c390e2f59b934586a8d4",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-load-live",
+        "logSHA256": "7f845331c88f7e6ac03b1df353dc4b8b816fd558c1bda363fa859bea9454f579",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "7f845331c88f7e6ac03b1df353dc4b8b816fd558c1bda363fa859bea9454f579",
+          "failed": [
+            "testRuntimeWiring"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "3ade0d80517dacb592f316a0edeacca4920f682f36e431a6992e19e85d643cd2",
+          "failed": [
+            "testRuntimeWiring"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-load-replay",
+      "mutantSHA256": "270cd9f384cba6f992e4d092f00448a7da0e494a0b6e91ef97dd74dd810291c7",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-load-replay",
+        "logSHA256": "525680026bf4f2725dcc0aaa2a732dafff0c5a97cf6c0b671f86402fde51f151",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "525680026bf4f2725dcc0aaa2a732dafff0c5a97cf6c0b671f86402fde51f151",
+          "failed": [
+            "testRuntimeWiring"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "58209fb8dc20feb3cf7f25c1a3c73bc504b642c7c5deeeb244e3e251a6c26de7",
+          "failed": [
+            "testRuntimeWiring"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-lookup",
+      "mutantSHA256": "9dc8a23fd5d483a216b9be5a3e153e57272da4a95185a3956587c6c17132fbb8",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-lookup",
+        "logSHA256": "8b02fc6a06f1623668c0fe7b1875eb16e4eacf70a8f1bd7f52a25e21bb7d26f3",
+        "millisecondsAfterCompletedSuite": 1212,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "8b02fc6a06f1623668c0fe7b1875eb16e4eacf70a8f1bd7f52a25e21bb7d26f3",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "9dd59c70a87192a67000b8eb907258d4ed8cd2416d25f79231f05d57c59d60fb",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-persist",
+      "mutantSHA256": "75219bfced24439d7d6fe120dd6950ac2d174e99de2f5c97e2061c438ce0d6b6",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-persist",
+        "logSHA256": "5fc787a8b2095cc68072c783a6bc469ab08d4e02e4d86de3a09841beb09c748e",
+        "millisecondsAfterCompletedSuite": 1217,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "5fc787a8b2095cc68072c783a6bc469ab08d4e02e4d86de3a09841beb09c748e",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "2fa821ffe7c0c99934fd5e4c4a0bb5dd5a9d7706d061d64e1e88ea0d658071d7",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-read",
+      "mutantSHA256": "20315d7ec311c0ea1bcb59887f3c90adfbed4b878927ab909ed7506dbe7d8813",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-read",
+        "logSHA256": "0f61b3f97308ee87e1e4d86a392a62ef8e8fd1e976a773927b7a205dbd202b64",
+        "millisecondsAfterCompletedSuite": 1214,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "0f61b3f97308ee87e1e4d86a392a62ef8e8fd1e976a773927b7a205dbd202b64",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "f8d1fcaefbc6e196c23c3c404ec5c69edb8d35775e702a313871783b08570887",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-reset",
+      "mutantSHA256": "869c64801f0bcf0173bcd4b6e711afaaee6ef913e7ca0e5301cfc8f266047220",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-reset",
+        "logSHA256": "386865b8644356f6304a1d88fab6c2e3c572c8f2610b6caf1f2e45a37a76c49d",
+        "millisecondsAfterCompletedSuite": 1214,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "386865b8644356f6304a1d88fab6c2e3c572c8f2610b6caf1f2e45a37a76c49d",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "dae1a6d5ab0fbd4ce4f4a9281bcca9e10a9d2276d14f8755ea959d50bcc2ebf8",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-sanma",
+      "mutantSHA256": "04bf2e0ed222da147eb086eb4419c2415dfcc6f861b251bc8cde3c9c8ebfccad",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-sanma",
+        "logSHA256": "554db8e763e869e2a78c6a4e67b5f8931fd2c310c373926afb42c0687757aa03",
+        "millisecondsAfterCompletedSuite": 1211,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "554db8e763e869e2a78c6a4e67b5f8931fd2c310c373926afb42c0687757aa03",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "032315cc304fd86e36e62d04b64e49fc84bb119a70131472657fb5fc7db293cf",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-settings-init",
+      "mutantSHA256": "69c0d1ab09069d123d1f64dfef15bfb46811620937784f3645382fa81a026ca1",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-settings-init",
+        "logSHA256": "060a4cf8bfaec4832e371014df0f935786c81d9690c69cd3ecdba90aaa64a4dc",
+        "millisecondsAfterCompletedSuite": 1213,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "060a4cf8bfaec4832e371014df0f935786c81d9690c69cd3ecdba90aaa64a4dc",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "b913806a6c2ee0e93c2fc5f9ede94b4ca4d664fc318870925a3adff4dd0ec048",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-settings-store",
+      "mutantSHA256": "b3f55b1cbde54bcea76e3f35e9c19708d2e46f3b5c07931fdec95ffdb1edb60a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-settings-store",
+        "logSHA256": "9371ab75e189954ab75e7d6bcd64be3bdccce5e8786eef356beb15abf5d7752d",
+        "millisecondsAfterCompletedSuite": 1212,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "9371ab75e189954ab75e7d6bcd64be3bdccce5e8786eef356beb15abf5d7752d",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "0f5d62eba7a384dd3ac3d05715daf8e5605c874c39cb46a6115998075ce689fb",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-wiring",
+      "mutantSHA256": "eb102415f546feab01dea0e8e597a5d98b7d95c2c7f5ef172931bf343621fa69",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-wiring",
+        "logSHA256": "38a73fa3fffbb715a94a591fcb8aaf45261c5a7dd0265c4021c10960c19b4a34",
+        "millisecondsAfterCompletedSuite": 354,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "38a73fa3fffbb715a94a591fcb8aaf45261c5a7dd0265c4021c10960c19b4a34",
+          "failed": [
+            "testRuntimeWiring"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "bc7cf1a907bc6f6aa6aea4cf79ccb993bc2fc334243d237a498da6f7fabb79db",
+          "failed": [
+            "testRuntimeWiring"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preferences-yonma",
+      "mutantSHA256": "b13af6dddbd79326611c134b6d17724c63f2945e8af2074499fcd232d1ecb4f3",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "preferences-yonma",
+        "logSHA256": "32f2d3ec40415a59394c5f20b3f0b65ef075184d72af04375f1224373f60523b",
+        "millisecondsAfterCompletedSuite": 1213,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "32f2d3ec40415a59394c5f20b3f0b65ef075184d72af04375f1224373f60523b",
+          "failed": [
+            "testPreferences"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "a692774548c987e0019377f635b70a05702d7de29c259cc27b27bbca85fb84c4",
+          "failed": [
+            "testPreferences"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recording-source",
+      "mutantSHA256": "a722213e90b528044a63de90c654c5803fd39eba4b858f76951b3be14413f1a5",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "recording-source",
+        "logSHA256": "9736bdb8ed1d0ab1045a89fbad593da7f39b1ec375e95b4f66d9ad9abeffc773",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "9736bdb8ed1d0ab1045a89fbad593da7f39b1ec375e95b4f66d9ad9abeffc773",
+          "failed": [
+            "testExplicitReplaySeatAndSources"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "222e26a2914ff0eebaf773406527e1c7f42df744a4a81fc6270e79fc469102da",
+          "failed": [
+            "testExplicitReplaySeatAndSources"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review-cap",
+      "mutantSHA256": "3d16c075678b7af347c68d8c77285315ecc9a0b0148c0983821187186cfa992f",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "review-cap",
+        "logSHA256": "9d2c4e363e498bc38b2ae733acb8a9438c9f5d2c0483cdbac1d421b3e57b9370",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "9d2c4e363e498bc38b2ae733acb8a9438c9f5d2c0483cdbac1d421b3e57b9370",
+          "failed": [
+            "testReviewLoaderFailureCancelAndReuse"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "27e57a64db0d5680eada72976302dfa179e55db9ce02933ed4acee8692333bd2",
+          "failed": [
+            "testReviewLoaderFailureCancelAndReuse"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review-complete",
+      "mutantSHA256": "6fb2a69482dd8c5ec837249e31cd4ff2de1f835e56b8507e4b84e864aacb36d5",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "review-complete",
+        "logSHA256": "10fcb66201f43ada8d440d4cebdf89d3fec7491c4350f894846af6544d4d4c2b",
+        "millisecondsAfterCompletedSuite": 304,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "10fcb66201f43ada8d440d4cebdf89d3fec7491c4350f894846af6544d4d4c2b",
+          "failed": [
+            "testReviewLoaderFailureCancelAndReuse"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "c26985481c461cbe76137fce8422b24beb6c1d840406a7da3a9004f8d1e089c7",
+          "failed": [
+            "testReviewLoaderFailureCancelAndReuse"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review-position",
+      "mutantSHA256": "024d0374dfadf705315375616c7d70cf8d5c6dba26e1778854a243292850cf5a",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "review-position",
+        "logSHA256": "67b8e5b74db52cf77cb624a5274ea43f2a79764a19296d25c30a524e7a438220",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "67b8e5b74db52cf77cb624a5274ea43f2a79764a19296d25c30a524e7a438220",
+          "failed": [
+            "testExplicitReplaySeatAndSources"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "0fd09041d47f385d7c6c70817031ebbeff442e81b092772274507cdab0df95de",
+          "failed": [
+            "testExplicitReplaySeatAndSources"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review-steps",
+      "mutantSHA256": "99c20822186eb8e1abac39dda108e8b6f1e8f0c43f122477a728eeda56a52c6f",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "review-steps",
+        "logSHA256": "3242621364641f9be10fc3dbb85498b7ce09af0f1fa6737239a64564a895dfd6",
+        "millisecondsAfterCompletedSuite": 305,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "3242621364641f9be10fc3dbb85498b7ce09af0f1fa6737239a64564a895dfd6",
+          "failed": [
+            "testReviewLoaderFailureCancelAndReuse"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "18b68c78f07c5aac7134c1d8f0bb0090c6fe7a831ce5a04afec2e051781e9449",
+          "failed": [
+            "testReviewLoaderFailureCancelAndReuse"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rules-east",
+      "mutantSHA256": "26c63034f41f33845b80c6984e8d48b93ec7f188689a0d12e5679b4c65fa9a3f",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "rules-east",
+        "logSHA256": "092017c25e7be4160223f0b1dc6ae3f38d7425e16246cc73a18d48095e4f96a1",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "092017c25e7be4160223f0b1dc6ae3f38d7425e16246cc73a18d48095e4f96a1",
+          "failed": [
+            "testAuthenticatedGameModesAndMalformedConfig"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "9c2e953dc4b9734d67f89c58a0eaa9a5a71bd86794fc79e63cdf6f65c0c603dc",
+          "failed": [
+            "testAuthenticatedGameModesAndMalformedConfig"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runtime-start",
+      "mutantSHA256": "fcda82069f65cb134e47d0ca566d82b2e68217bdd31f2bbb25c687b731b728f6",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "runtime-start",
+        "logSHA256": "d6e2bd81aa99f6c69709ba87bbf6264582ef55f2e66e30f870b2e00e9c39b8e2",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "d6e2bd81aa99f6c69709ba87bbf6264582ef55f2e66e30f870b2e00e9c39b8e2",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "7974172e46ba7a8b39adfeffe2251295e3595e196c0d2aba84e4c4ea75e816d8",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "86576cbae731a5fc2261a135a2393d46fa592b08cb4ca4c8e537e2e135efb8d2",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runtime-status",
+      "mutantSHA256": "febb696c0c48d8cdfc11f2bd1e3ff0e7f7a63dc9337dea4affbd803f2d05e0d2",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "runtime-status",
+        "logSHA256": "ad882905dfb1953f16748e3a5b7831ddf448be7d799958da620672b8824b6083",
+        "millisecondsAfterCompletedSuite": 307,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "ad882905dfb1953f16748e3a5b7831ddf448be7d799958da620672b8824b6083",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "96bc5b629f2fd218b65c00fde963715cde201a02f75e74df5d21080d73fb3ccd",
+          "failed": [
+            "testAutoPlayEngineTests/RuntimeCancelsOnlyTheDisplayedOffer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scope-temporary",
+      "mutantSHA256": "16e5e241f67eb6a3662bdc50cbea4a7884e001f675f9e630e6fb2a4aa3d36708",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "scope-temporary",
+        "logSHA256": "9d6efe8aaa599492a90f0f50f289a692fd5cd2eb4878fd700c7d328340e39d8a",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "9d6efe8aaa599492a90f0f50f289a692fd5cd2eb4878fd700c7d328340e39d8a",
+          "failed": [
+            "testMatchScopeAndRecording"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "9e9d07480df76dfe60cb7a6cdf3e341d20e8c6fe8f8b232fa533f02b1ed6faf2",
+          "failed": [
+            "testMatchScopeAndRecording"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "source-yonma",
+      "mutantSHA256": "e93402fb03c68b9e228a8767da4013b6fab5f75a4a2710588209f53883c3fe9b",
+      "excludedFirstRun": null,
+      "shutdownDiagnostic": {
+        "id": "source-yonma",
+        "logSHA256": "e6ddbc0f6dafe97bd534c1f908812b1d16cf2cf117a70fdca5de0ad8dcf55799",
+        "millisecondsAfterCompletedSuite": 306,
+        "subsystem": "com.apple.CoreAnalytics",
+        "category": "client",
+        "type": "Fault",
+        "image": "CoreAnalytics"
+      },
+      "verified": [
+        {
+          "postSuiteMessage": true,
+          "logSHA256": "e6ddbc0f6dafe97bd534c1f908812b1d16cf2cf117a70fdca5de0ad8dcf55799",
+          "failed": [
+            "testMapper"
+          ]
+        },
+        {
+          "postSuiteMessage": false,
+          "logSHA256": "e59de6798de7e4d3a2cf7a6ca670f0f9327b0dd5c3b5bfd055b89f062d6ba582",
+          "failed": [
+            "testMapper"
+          ]
+        }
+      ]
+    }
+  ],
+  "evidenceTestControls": {
+    "commit": "438eed8f3ee805b4efcec1b398384fc063d74aaf",
+    "source": "scripts/miai_mutations.py",
+    "test": "scripts/test_miai_mutations.py",
+    "testsSHA256": "95735a1053a0ab8541b9c3dfd672f986408a0e299069db5324edc59816596502",
+    "before": {
+      "id": "before",
+      "sourceSHA256": "bb383b77f8022bd6e13d99a832f109d0a7e216d3672c26c445e26f3a52e8cf22",
+      "logSHA256": "b2ae93fe502cf9ffb37227de49ef88ab866841876b0c35df3d17e1385277ca50",
+      "status": "pass",
+      "tests": 4,
+      "code": 0
+    },
+    "after": {
+      "id": "after",
+      "sourceSHA256": "bb383b77f8022bd6e13d99a832f109d0a7e216d3672c26c445e26f3a52e8cf22",
+      "logSHA256": "b2ae93fe502cf9ffb37227de49ef88ab866841876b0c35df3d17e1385277ca50",
+      "status": "pass",
+      "tests": 4,
+      "code": 0
+    },
+    "items": [
+      {
+        "id": "reason-0",
+        "sourceSHA256": "2663bb15097942cb29dce5efe9e0a9aa403431a7e794045bf01ae1d3da8e8dfb",
+        "logSHA256": "9f719fd090736a5397aaff507ebaf5d99d1072270b7f8ea24efc8e4953b9ae5c",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"model state did not settle\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "reason-1",
+        "sourceSHA256": "c15508a2252d7e29262f89dd934cb2f7dd09a53e4924f23bcf513ad01e3427f3",
+        "logSHA256": "108a73f5c4fc8e0667098d7fbeab0ca3ac1aa900ba30f925b2c7fd877d5d1dcb",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"asynchronous wait failed\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "reason-2",
+        "sourceSHA256": "b2cc964ed7323a2c5cb39a437e149eaea1c1c9d3034bfce591130b7dae33825e",
+        "logSHA256": "65e1257047622b7931b45e356cdcbae06e6694f2d5037971fdac4288dc3c4b0d",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"timed out waiting\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "reason-3",
+        "sourceSHA256": "493a9a6841065bab9869b4ba9d9ff509f09a9b140c6c69728dc14ec7ac5c69d9",
+        "logSHA256": "08894afd1db1cb392471ad9633bc54769062999f2c69c96bf921baeabb1ec043",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"time limit exceeded\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "reason-4",
+        "sourceSHA256": "a7a7f5361e6f0baf165f0d4c9d2cf7e7ebad1d243a6fcfc3d0d9073554816ee0",
+        "logSHA256": "f38e88e6ba92c9bd81d65d37d92b32566e2121e746196c1c5c3017335db4cdcb",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"未及時進入預期狀態\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "reason-5",
+        "sourceSHA256": "ad3645453db1a8075585c17fc6ec58f5925ff4b76ad2548a94e379c3fdea2ad7",
+        "logSHA256": "c12c57a3306b6ff4a4a1b45e20fdc0f10fd86d518e36fb0ee9136675eafa04be",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"延遲未開始\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "reason-6",
+        "sourceSHA256": "21414d8e072f8df400b0dbcf27cff41d3c06a1338e2b342d29307f8135403d01",
+        "logSHA256": "e9fbf3377c3de631e77a42300b1cbe104e88329cdd7e699e63ecd03c29bf7a07",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"等待逾時\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "reason-7",
+        "sourceSHA256": "2ba2cc4bbd07f3c6ae402f78f033ba09770f20714c13fa8988921072523b554d",
+        "logSHA256": "74d032a53308ab6b93937065e871e281e0c986e87a92547263ca57b11059cdfc",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"等待超時\"",
+        "after": "\"not a known readiness failure\""
+      },
+      {
+        "id": "case-sensitive",
+        "sourceSHA256": "a7e4546d2db3fff7d4f74ddcb48a5c58522af699b306a7a0702434bd18cdd32d",
+        "logSHA256": "63e8cf0fc35820c2a38f077cf8b7b335704c7c854ed4db23e300f4b7ddd22b07",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "reason in line.lower()",
+        "after": "reason in line"
+      },
+      {
+        "id": "non-failure-system-line",
+        "sourceSHA256": "9ca4f02cbcbc051278907e5933bc20ecb0c45f87554c3541cee45645ed286158",
+        "logSHA256": "6c112f0d80ca95cf871051a2935c01597c916a33f5f82aabd5ef82bf5597a226",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "\"error: -[NakiTests.\" in line and any(",
+        "after": "any("
+      },
+      {
+        "id": "unselected",
+        "sourceSHA256": "98a41184dfa1b1cfe83d224ab1c46aff56c5b47c9268180e286a80c8d89cc07c",
+        "logSHA256": "267b524e79963a68837aa2d4c6be40e643e7b90002943f14ae463f22ba9047f7",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "and run[\"cases\"] != tests:",
+        "after": "and run[\"cases\"] == tests:"
+      },
+      {
+        "id": "wrong-result",
+        "sourceSHA256": "543d0d6708c578b1022f0e92a2e55aadd3d55d54431845bc156cb273ed3e7e99",
+        "logSHA256": "39f8f0c72e55df6b28cb36372fe6c5633d14c3d1f8e09a4be0afc4b1e9a8b980",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "status = \"timeout\"",
+        "after": "status = \"detected\""
+      },
+      {
+        "id": "never-detect",
+        "sourceSHA256": "976f253db628c5ede0aebb827724f47f86761a53945aee58333ab21459c71765",
+        "logSHA256": "39f8f0c72e55df6b28cb36372fe6c5633d14c3d1f8e09a4be0afc4b1e9a8b980",
+        "status": "assertion failure",
+        "tests": 4,
+        "code": 1,
+        "before": "if status == \"detected\" and any(",
+        "after": "if status == \"detected\" and all("
+      }
+    ]
+  }
+}

@@ -85,10 +85,22 @@ swift test -c release --scratch-path "$WORK/tests" -Xswiftc -warnings-as-errors 
 ```sh
 swift build -c release --scratch-path "$WORK/http" -Xswiftc -DMIAI_LOOPBACK_TESTS
 python3 scripts/test_download.py "$WORK/http/release/miai" "$MIAI_DOWNLOADS"
-python3 scripts/public_smoke.py "$CLI" "$MIAI_DOWNLOADS" "$MIAI_FIXTURES"
 ```
 
-第一項使用限定 127.0.0.1 的測試組態與暫存 store，覆蓋清單斷線、篡改、錯誤簽章、轉址、短檔、超量、雜湊錯誤、並行安裝、SIGINT、SIGTERM、SIGKILL 復原和選擇性移除。正式建置不開啟此旗標。公開端點驗收前請複製下載資料夾至私有測試位置，將目前 main 的 `catalog/v1.json`、`catalog/v1.sig` 複製為該位置的 `catalog.json`、`v1.sig`，將此位置傳給 `public_smoke.py`。模型 Release 中的清單是歷史快照，獨立於最新清單。第二項使用一般 Release 程式、公開端點和全新的資料夾，透過 macOS sandbox 只限制受測子程序的網路。此驗收適用於目前完整清單仍對應該快照時。
+以上命令使用限定 127.0.0.1 的測試組態與暫存目錄，覆蓋清單斷線、篡改、錯誤簽章、轉址、短檔、超量、雜湊錯誤、並行安裝、SIGINT、SIGTERM、SIGKILL 復原和選擇性移除。正式建置不開啟此旗標。
+
+公開端點採用 main 的簽署清單。模型 Release 的清單是發行時的歷史快照，請保留原檔供前面的離線測試與檔案校驗。以下步驟在獨立目錄準備目前的清單、簽章和授權。正式版工具會自行下載及驗簽，再比對清單與安裝結果。離線測試僅以 macOS sandbox 限制受測子程序的網路。
+
+```sh
+PUBLIC="$(mktemp -d "$WORK/public.XXXXXX")"
+BASE="https://raw.githubusercontent.com/Sunalamye/MiaiCoreML/main/catalog"
+curl -qfsSL --proto '=https' --retry 3 "$BASE/v1.json" -o "$PUBLIC/catalog.json"
+curl -qfsSL --proto '=https' --retry 3 "$BASE/v1.sig" -o "$PUBLIC/v1.sig"
+cp "$MIAI_DOWNLOADS/MODEL-LICENSE.txt" "$PUBLIC/"
+python3 scripts/public_smoke.py "$CLI" "$PUBLIC" "$MIAI_FIXTURES"
+```
+
+此測試對應模型 2613 和當前的三個型號。若兩次請求之間清單換版，請在新的目錄重新取得成對的清單和簽章。簽章或版本不符時，請勿略過驗證。
 
 ## 異變測試與發布條件
 

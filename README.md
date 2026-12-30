@@ -2,7 +2,7 @@
 
 在 Apple 裝置上用 Swift 分析立直麻將。三麻、四麻和四麻 H 共用一套本機推論介面，支援逐筆對局事件與整份牌譜複盤。
 
-[Swift 套件 v0.2.0](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.2.0) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks.md) · [2613 初版驗收](reports/validation-2613.md) · [重現步驟](docs/VALIDATION.md)
+[Swift 套件 v0.2.0](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.2.0) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks-0.2.0.md) · [0.2.0 驗收](reports/validation-0.2.0.md) · [2613 初版驗收](reports/validation-2613.md) · [重現步驟](docs/VALIDATION.md)
 
 ## 按需下載
 
@@ -104,7 +104,7 @@ MIAI="$(swift build -c release --show-bin-path)/miai"
 
 兩份回歸牌譜經三款模型共產生 1,300 步推論，其中 202 次有多個合法動作。M1 Max 上三種硬體設定的首選均與原生 Mikiri 一致。這組樣本只驗證轉換結果，不能推論其他裝置效能或模型勝率。
 
-- [延遲、記憶體、實際運算單元、機率及危險度誤差](reports/benchmarks.md)
+- [延遲、記憶體、實際運算單元、機率及危險度誤差](reports/benchmarks-0.2.0.md)
 - [清單與安裝規則](docs/CATALOG.md) · [狀態與故障處理](docs/INTEGRATION.md)
 - [重現轉換、對拍及異變測試](docs/VALIDATION.md) · [轉換說明](docs/CONVERSION.md)
 

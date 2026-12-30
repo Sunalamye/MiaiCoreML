@@ -1,0 +1,39 @@
+version: 1
+project:
+  kind: xcodeProject
+  scheme: Naki
+  destination: platform=macOS
+sources:
+  include:
+    - command/Services/Bot/AutoPlayCountdown.swift
+  exclude:
+    - "**/Generated/**"
+    - "**/*.generated.swift"
+    - "**/*Mock*.swift"
+    - "**/*Mocks*.swift"
+    - "**/.build/**"
+    - "**/DerivedData/**"
+    - "**/Pods/**"
+    - "**/Carthage/**"
+tests:
+  targets:
+    - NakiTests
+operators:
+  profile: default
+  disable: []
+execution:
+  strategy: isolated
+  workers: 1
+  budget:
+    maxMutants: 7
+timeouts:
+  baseline: 10m
+  mutant:
+    strategy: adaptive
+    multiplier: 3
+    overheadAllowance: 60s
+    minimum: 30s
+    maximum: 5m
+reports:
+  - console
+  - json
