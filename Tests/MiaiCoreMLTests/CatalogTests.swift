@@ -35,6 +35,40 @@ struct TestCatalog {
 }
 
 final class CatalogTests: XCTestCase {
+    func testRecheckDirectoryWhenLiveStoreRootIsReplaced() throws {
+        let c = TestCatalog()
+        let fs = FileManager.default
+        let original = c.directory.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+        defer { c.clean(); try? fs.removeItem(at: original) }
+        let store = try c.store
+        let item = c.item()
+        _ = try store.accept(c.signed([item]))
+        try store.savePreferences(.init(hardware: .cpuOnly))
+        let active = c.directory.appendingPathComponent(item.id).appendingPathComponent("active")
+        try fs.createDirectory(at: active, withIntermediateDirectories: true)
+        for path in [active, active.deletingLastPathComponent()] {
+            try Data(item.id.utf8).write(to: path.appendingPathComponent(".miai"))
+        }
+        let notes = active.appendingPathComponent("user.txt")
+        try Data([1, 2, 3]).write(to: notes)
+        XCTAssertEqual(store.cachedCatalog?.models, [item])
+        XCTAssertEqual(try store.preferences().hardware, .cpuOnly)
+
+        // Reuse the same store and URL within one run loop tick.
+        try fs.moveItem(at: c.directory, to: original)
+        try fs.createSymbolicLink(at: c.directory, withDestinationURL: original)
+        XCTAssertThrowsError(try store.checkRoot()) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+        XCTAssertNil(store.cachedCatalog)
+        XCTAssertThrowsError(try store.preferences()) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+        XCTAssertThrowsError(try store.removeLocal(modelID: item.modelID))
+        XCTAssertThrowsError(try store.savePreferences(.init()))
+        XCTAssertEqual(try Data(contentsOf: notes), Data([1, 2, 3]))
+        try fs.removeItem(at: c.directory)
+        try fs.moveItem(at: original, to: c.directory)
+        XCTAssertEqual(try store.preferences().hardware, .cpuOnly)
+        XCTAssertEqual(store.cachedCatalog?.models, [item])
+    }
+
     func testOfflineFirstLaunchDoesNotCreateStorage() throws {
         let c = TestCatalog()
         defer { c.clean() }

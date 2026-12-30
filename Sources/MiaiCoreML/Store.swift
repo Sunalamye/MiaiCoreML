@@ -30,8 +30,8 @@ public final class MiaiModelStore: Sendable {
     }
 
     private func requireDirectory(_ url: URL) throws {
-        let type = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
-        guard type.isSymbolicLink == false, type.isDirectory == true else { throw MiaiError.unsafeDirectory }
+        var info = stat() // A reused URL can cache directory attributes across a rename.
+        guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { throw MiaiError.unsafeDirectory }
     }
 
     private func folder(_ item: MiaiDownload) -> URL {

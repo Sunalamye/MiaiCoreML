@@ -22,6 +22,7 @@ def operators(path, category, select, skip=()):
 
 
 def store_test(n):
+    if n == 34: return "CatalogTests.testRecheckDirectory"
     if 146 <= n <= 150: return "CatalogTests.testCacheDoesNot"
     if n in (67, 70): return "EngineTests.testModelLookup"
     if n == 393: return "InstallationTests.testRetiring|InstallationTests.testDelisted"
@@ -157,6 +158,8 @@ def transitions():
             ("legal", contract, "legal.allSatisfy({ $0 <= 1 })", "true"),
         ]),
 (core+"Store.swift", "storage", [
+            ("directory-link", "CatalogTests.testRecheckDirectory", "guard lstat(url.path, &info)",
+             "guard lstat(url.resolvingSymlinksInPath().path, &info)"),
             ("status-smoke", protocol, "try model.smokeTest()\n    }", "_ = model\n    }"),
             ("hash", protocol, "guard try Self.inventory(folder) == files else", "guard !files.isEmpty else"),
             ("same-id", retired, "if installed != item", "if installed.id != item.id"),

@@ -110,7 +110,27 @@ python3 scripts/quality/results.py "$WORK/qa"
 | `swift` | 述詞和狀態轉換、收據、修復、回放、環形歷史、CPU 回退、偏好和管理頁 |
 | `naki` | 額外的宿主整合測試，包含引擎選擇、時序、建議、授權邊界和複盤 |
 
-需要驗證 Naki 時，使用對應的 Naki 原始碼版本。指定 `NAKI_QA_PACKAGES` 為 Xcode 已解決依賴的 `SourcePackages` 絕對路徑。另在新目錄執行 `python3 scripts/mutations.py "$WORK/with-host" --app /path/to/Naki --release`。腳本只在隔離副本把 SDK 換成當地受驗原始碼，並隔離模型、偏好和鑰匙圈服務名稱。只測錄影與合成事件。
+驗證 Naki 時，請使用[正式驗收紀錄](https://github.com/Sunalamye/MiaiCoreML/blob/main/reports/validation-2613.md)中列出的兩份原始碼 commit。SDK 請取出 `v0.1.1`，不要停留在後續新增清單和報告的 commit。Naki 專案按 `Package.resolved` 取得三個套件。腳本檢查每個 checkout 的 commit 和工作樹，也核對 SDK 的 HEAD。它保留原本的遠端依賴設定，只在隔離副本中設定獨立的測試模型、偏好和鑰匙圈服務，使用錄影與合成事件。
+
+```sh
+APP=/path/to/Naki
+export NAKI_QA_PACKAGES="$WORK/SourcePackages"
+(
+  unset CFFIXED_USER_HOME
+  cd "$APP"
+  xcodebuild -resolvePackageDependencies -project Naki.xcodeproj -scheme Naki \
+    -onlyUsePackageVersionsFromResolvedFile -disablePackageRepositoryCache \
+    -derivedDataPath "$WORK/ResolvedBuild" -clonedSourcePackagesDirPath "$NAKI_QA_PACKAGES"
+)
+python3 scripts/mutations.py "$WORK/with-host" --app "$APP" --release
+```
+
+如果前面已在 `$WORK/qa` 完成相同 SDK 的五組正式驗收，可單獨追加第六組。這兩種做法擇一。
+
+```sh
+MIAI_SDK_ROOT="$PWD" python3 "$APP/scripts/miai_mutations.py" "$WORK/qa/naki" --release
+python3 scripts/quality/results.py "$WORK/qa" --app "$APP"
+```
 
 每個群組也可單獨執行 `python3 scripts/quality/swift_matrix.py "$WORK/one" --workers 3 --release` 等指令。調查單一異變時取代 `--release` 為 `--only '^storage-cache-version$'`。部分測試不算正式驗收。若各組分開執行，在 `$WORK/qa` 下使用表中的目錄名，再執行 `results.py`，包含 `naki` 時附加 `--app /path/to/Naki`。
 
