@@ -63,7 +63,7 @@ final class ReplayTests: XCTestCase {
         let mirror = URL(fileURLWithPath: releases)
         try await store.refreshCatalog(from: mirror)
         for variant in MiaiVariant.allCases {
-            try await store.install(variant, precision: .fp32, from: mirror)
+            try await store.install(variant, from: mirror)
             let model = try store.open(variant, preferences: .init(hardware: .cpuOnly))
             let sanma = variant == .threePlayer
             let name = sanma ? "replay-sanma-20261009-164439.mjai.jsonl" : "replay-20260803-020304.mjai.jsonl"
@@ -75,7 +75,7 @@ final class ReplayTests: XCTestCase {
             }
             XCTAssertEqual(seen, result.frames)
             XCTAssertEqual(result.hands, sanma ? 9 : 2)
-            XCTAssertEqual(result.frames, sanma ? 847 : 222)
+            XCTAssertEqual(result.frames, sanma ? 852 : 224)
             XCTAssertEqual(result.decisions.count, sanma ? 156 : 32)
             XCTAssertEqual(result.decisions.filter { $0.legalCount > 1 }.count, sanma ? 154 : 24)
             XCTAssertTrue(result.decisions.allSatisfy { !$0.options.isEmpty && $0.options.count <= 3 })

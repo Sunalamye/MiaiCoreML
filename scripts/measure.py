@@ -10,8 +10,8 @@ import time
 import numpy as np
 from checkpoints import MODELS
 
-HARDWARE = ("all", "cpuOnly", "cpuAndGPU", "cpuAndNeuralEngine")
-CONFIGS = list(product(MODELS, ("fp32", "mixed"), HARDWARE))
+HARDWARE = ("all", "cpuOnly", "cpuAndGPU")
+CONFIGS = list(product(MODELS, ("fp32",), HARDWARE))
 FIELDS = ("logits", "policy", "endings", "danger", "values", "temperature")
 
 

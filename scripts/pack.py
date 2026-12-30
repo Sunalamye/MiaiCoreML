@@ -4,11 +4,10 @@ import argparse
 from collections import Counter
 import hashlib
 import json
-from itertools import product
 from pathlib import Path
 import shutil
 import subprocess
-from tempfile import TemporaryDirectory
+from release_io import staged_directory
 import uuid
 
 from coremltools.proto import MIL_pb2, Model_pb2
@@ -17,7 +16,7 @@ from checkpoints import MODELS, RELEASE, verify
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def normalize(package, precision):
+def normalize(package):
     # coremltools uses random identifiers. Preserve both references and UUID syntax.
     path = package / "Manifest.json"
     data = json.loads(path.read_text())
@@ -33,40 +32,66 @@ def normalize(package, precision):
     block = next(iter(function.block_specializations.values()))
     kinds = Counter(MIL_pb2.DataType.Name(op.outputs[0].type.tensorType.dataType)
                     for op in block.operations if op.type == "linear")
-    target = {"FLOAT32": 115} if precision == "fp32" else {"FLOAT16": 60, "FLOAT32": 55}
+    target = {"FLOAT32": 115}
     if kinds != target or model.description.metadata.versionString != "2613":
         raise ValueError(f"Unexpected 2613 program precision or version: {kinds}")
     spec.write_bytes(model.SerializeToString(deterministic=True))
     return model.description.metadata.userDefined
 
 
+def check_package(origin):
+    files = {"Manifest.json", "Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin"}
+    directories = {"Data", "Data/com.apple.CoreML", "Data/com.apple.CoreML/weights"}
+    if origin.is_symlink() or not origin.is_dir():
+        raise ValueError("Expected a model directory")
+    for entry in origin.rglob("*"):
+        name = entry.relative_to(origin).as_posix()
+        if entry.is_symlink():
+            raise ValueError("Model inputs must not include symlinks")
+        if name in files and entry.is_file() and entry.stat().st_size > 0:
+            files.remove(name)
+        elif name in directories and entry.is_dir():
+            directories.remove(name)
+        else:
+            raise ValueError("Unexpected model package entry")
+    if files or directories:
+        raise ValueError("Incomplete model package")
+
+
+def program_digest(package):
+    # Exact, normalized program tested against the pinned upstream runner.
+    digest = hashlib.sha256()
+    for path in sorted(p for p in package.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(package).as_posix().encode() + b"\x00")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def pack(source, destination, revision, sign):
     if revision < 1:
         raise ValueError("A positive catalog revision is required")
     verify(ROOT / "licenses/MODEL-LICENSE.txt")
-    if destination.exists() or destination.is_symlink():
-        raise FileExistsError(destination)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=destination.parent) as temp:
-        out = Path(temp) / "distribution"
-        out.mkdir()
+    with staged_directory(destination) as out:
+        temp = out.parent
         catalog = []
-        for (variant, name), precision in product(MODELS.items(), ("fp32", "mixed")):
+        precision = "fp32"
+        for variant, name in MODELS.items():
             stage = Path(temp) / (name + "-" + precision)
             package = stage / "Model.mlpackage"
-            origin = source / precision / (name + ".mlpackage")
-            if origin.is_symlink() or any(p.is_symlink() for p in origin.rglob("*")):
-                raise ValueError("Model inputs must not include symlinks")
-            shutil.copytree(origin, package)
-            metadata = normalize(package, precision)
+            origin = source / (name + ".mlpackage")
+            check_package(origin)
+            shutil.copytree(origin, package, symlinks=True)
+            check_package(package)
+            metadata = normalize(package)
             expected = RELEASE["sha256"][f"riichi-{variant}-2613.safetensors"]
             if (metadata["miai.variant"], metadata["miai.precision"],
-                metadata["miai.sha256"], metadata["miai.contract"]) != (
-                    variant, precision, expected, "1"):
+                metadata["miai.sha256"], metadata["miai.contract"], metadata["miai.encoding"]) != (
+                    variant, precision, expected, "1", f"riichi-{variant[0]}p-2612"):
                 raise ValueError(f"Model identity mismatch for {variant}")
+            if program_digest(package) != RELEASE["normalizedProgramSHA256"][variant]:
+                raise ValueError(f"Unverified converted program for {variant}")
             shutil.copyfile(ROOT / "licenses/MODEL-LICENSE.txt", stage / "MODEL-LICENSE.txt")
-            detail = ("FP32 computation from BF16/F32 weights" if precision == "fp32" else
-                      "mixed FP16/FP32 computation with selected dense projections in FP16")
+            detail = "FP32 computation from BF16/F32 weights"
             (stage / "NOTICE.txt").write_text(
                 "Miai Mahjong by nanomena\nhttps://riichi.miai.moe/\n"
                 f"Modified derivative of Miai {variant}, {RELEASE['url']}.\n"
@@ -84,7 +109,7 @@ def pack(source, destination, revision, sign):
                                 byteCount=archive.stat().st_size, sha256=digest,
                                 checkpointSHA256=expected))
             print(archive.name, archive.stat().st_size, flush=True)
-        document = dict(schema=1, revision=revision, minSDK="0.1.0", models=catalog)
+        document = dict(schema=1, revision=revision, minSDK="0.1.1", models=catalog)
         (out/"catalog.json").write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
         if sign:
             subprocess.run(["swift", ROOT/"scripts/sign.swift", "sign", out/"catalog.json", out/"v1.sig"],
@@ -94,9 +119,6 @@ def pack(source, destination, revision, sign):
         sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
                        for p in sorted(out.iterdir()))
         (out/"SHA256SUMS").write_text(sums)
-        if destination.exists() or destination.is_symlink():
-            raise FileExistsError(destination)
-        out.rename(destination)
 
 
 if __name__ == "__main__":

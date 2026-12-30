@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 public struct MiaiCatalog: Codable, Sendable, Equatable {
-    public static let sdkVersion = "0.1.0"
+    public static let sdkVersion = "0.1.1"
     public static let endpoint = URL(string: "https://raw.githubusercontent.com/Sunalamye/MiaiCoreML/main/catalog/")!
     static let releaseRoot = URL(string: "https://github.com/Sunalamye/MiaiCoreML/releases/download/")!
     static let verificationKey = Data(base64Encoded: "X/ru2px9P9pHroFInruGXWw1hW3AidSBelo5kBgcFvg=")!
@@ -24,11 +24,9 @@ public struct MiaiCatalog: Codable, Sendable, Equatable {
               !(try Self.versionParts(Self.sdkVersion)).lexicographicallyPrecedes(try Self.versionParts(minSDK)),
               models.allSatisfy({ $0.contract == 1 }) else { throw MiaiError.incompatibleCatalog }
         guard revision > 0, (1...256).contains(models.count),
-              Set(models.map({ $0.id.lowercased() })).count == models.count,
-              Set(models.map(\.filename)).count == models.count else { throw MiaiError.invalidCatalog }
+              Set(models.map({ $0.modelID.lowercased() })).count == models.count else { throw MiaiError.invalidCatalog }
         for model in models {
-            guard model.precision != .automatic,
-                  model.modelID.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_-]{0,47}\z"#, options: .regularExpression) != nil,
+            guard MiaiDownload.validID(model.modelID),
                   model.version.range(of: #"\A[1-9][0-9]{0,11}\z"#, options: .regularExpression) != nil,
                   (1...1_073_741_824).contains(model.byteCount),
                   [model.sha256, model.checkpointSHA256].allSatisfy({
@@ -37,17 +35,9 @@ public struct MiaiCatalog: Codable, Sendable, Equatable {
                   model.filename == "Miai-\(model.modelID)-\(model.version)-\(model.precision.rawValue)-\(model.sha256.prefix(12)).aar"
             else { throw MiaiError.invalidCatalog }
         }
-        for group in Dictionary(grouping: models, by: { $0.modelID.lowercased() }).values {
-            guard let item = group.first, group.allSatisfy({
-                $0.modelID == item.modelID && $0.variant == item.variant && $0.version == item.version &&
-                $0.checkpointSHA256 == item.checkpointSHA256
-            }) else { throw MiaiError.invalidCatalog }
-        }
     }
 }
 
-/// Sign the exact JSON bytes, including the final newline. Store both halves
-/// in one atomic envelope so interruption can never split a catalog and signature.
 struct SignedCatalog: Codable, Sendable {
     let payload: Data
     let signature: Data
@@ -96,21 +86,33 @@ extension MiaiModelStore {
     /// and v1.sig. An import must satisfy the same trust checks as the live endpoint.
     @discardableResult
     public func refreshCatalog(from localFolder: URL? = nil) async throws -> MiaiCatalog {
-        let payload: Data
-        let signature: Data
+        try Task.checkCancellation()
         if let folder = localFolder {
             guard folder.isFileURL else { throw MiaiError.invalidURL }
             var json = folder.appendingPathComponent("v1.json")
             if !FileManager.default.fileExists(atPath: json.path) {
                 json = folder.appendingPathComponent("catalog.json")
             }
-            payload = try Self.localData(json, limit: 1_048_576)
-            signature = try Self.localData(folder.appendingPathComponent("v1.sig"), limit: 128)
-        } else {
-            async let bytes = transport.catalogFile("v1.json", limit: 1_048_576)
-            async let sig = transport.catalogFile("v1.sig", limit: 128)
-            (payload, signature) = try await (bytes, sig)
+            let payload = try Self.localData(json, limit: 1_048_576)
+            let signature = try Self.localData(folder.appendingPathComponent("v1.sig"), limit: 128)
+            return try acceptPair(payload, signature)
         }
+        // GitHub's caches can briefly serve the two files from different commits.
+        // Retry both together once. An unverified pair never replaces the cache.
+        do { return try await fetchPair(nonce: nil) }
+        catch MiaiError.invalidSignature {
+            try Task.checkCancellation()
+            return try await fetchPair(nonce: UUID().uuidString)
+        }
+    }
+
+    private func fetchPair(nonce: String?) async throws -> MiaiCatalog {
+        async let bytes = transport.catalogFile("v1.json", limit: 1_048_576, nonce: nonce)
+        async let sig = transport.catalogFile("v1.sig", limit: 128, nonce: nonce)
+        return try await acceptPair(bytes, sig)
+    }
+
+    private func acceptPair(_ payload: Data, _ signature: Data) throws -> MiaiCatalog {
         let encoded = String(decoding: signature, as: UTF8.self).trimmingCharacters(in: .newlines)
         guard let raw = Data(base64Encoded: encoded) else { throw MiaiError.invalidSignature }
         return try accept(SignedCatalog(payload: payload, signature: raw))

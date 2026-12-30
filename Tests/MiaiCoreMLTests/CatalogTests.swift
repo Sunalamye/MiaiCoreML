@@ -41,7 +41,7 @@ final class CatalogTests: XCTestCase {
         let store = try c.store
         XCTAssertEqual(store.downloads, [])
         XCTAssertNil(store.cachedCatalog)
-        XCTAssertEqual(try store.preferences(), MiaiPreferences(precision: .automatic, hardware: .all))
+        XCTAssertEqual(try store.preferences(), MiaiPreferences(hardware: .all))
         XCTAssertThrowsError(try store.open(.threePlayer)) { XCTAssertEqual($0 as? MiaiError, .missingCatalog) }
         XCTAssertFalse(FileManager.default.fileExists(atPath: c.directory.path))
     }
@@ -49,16 +49,50 @@ final class CatalogTests: XCTestCase {
     func testAllPreferencesSurviveReopenWithoutCatalogOrWeights() throws {
         let c = TestCatalog()
         defer { c.clean() }
-        XCTAssertEqual(MiaiHardware.allCases.map(\.computeUnits), [.all, .cpuOnly, .cpuAndGPU, .cpuAndNeuralEngine])
+        XCTAssertEqual(MiaiHardware.allCases.map(\.computeUnits), [.all, .cpuOnly, .cpuAndGPU])
         for hardware in MiaiHardware.allCases {
-            for precision in MiaiPrecision.allCases {
-                let settings = MiaiPreferences(precision: precision, hardware: hardware)
-                try c.store.savePreferences(settings)
-                XCTAssertEqual(try c.store.preferences(), settings)
-            }
+            let settings = MiaiPreferences(hardware: hardware)
+            try c.store.savePreferences(settings)
+            XCTAssertEqual(try c.store.preferences(), settings)
+            let encoded = try Data(contentsOf: c.directory.appendingPathComponent("preferences.json"))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: String])
+            XCTAssertEqual(json, ["hardware": hardware.rawValue])
         }
         let files = try FileManager.default.contentsOfDirectory(atPath: c.directory.path)
         XCTAssertEqual(files, ["preferences.json"])
+    }
+
+    func testAllPreferencesProtectInvalidFilesAndBusyWriter() throws {
+        let c = TestCatalog()
+        defer { c.clean() }
+        let fs = FileManager.default
+        let store = try c.store
+        let path = store.directory.appendingPathComponent("preferences.json")
+        try fs.createDirectory(at: store.directory, withIntermediateDirectories: false)
+        let data = Data("broken".utf8)
+        try data.write(to: path)
+        XCTAssertThrowsError(try store.preferences())
+        XCTAssertEqual(try Data(contentsOf: path), data)
+        let backup = try XCTUnwrap(store.savePreferences(.init(hardware: .cpuAndGPU)))
+        XCTAssertEqual(try Data(contentsOf: backup), data)
+        XCTAssertEqual(try store.preferences().hardware, .cpuAndGPU)
+        let lease = try Lease(store.directory, exclusive: false)
+        XCTAssertThrowsError(try store.savePreferences(.init(hardware: .cpuOnly))) {
+            XCTAssertEqual($0 as? MiaiError, .busy)
+        }
+        lease.release()
+        XCTAssertEqual(try store.preferences().hardware, .cpuAndGPU)
+        try Data(repeating: 33, count: 65_537).write(to: path)
+        XCTAssertThrowsError(try store.savePreferences(.init())) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+        try fs.removeItem(at: path)
+        for target in [backup, store.directory.appendingPathComponent("missing")] {
+            try fs.createSymbolicLink(at: path, withDestinationURL: target)
+            XCTAssertThrowsError(try store.preferences()) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+            XCTAssertThrowsError(try store.savePreferences(.init())) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+            XCTAssertTrue(try path.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
+            try fs.removeItem(at: path)
+        }
+        XCTAssertEqual(try Data(contentsOf: backup), data)
     }
 
     func testTamperBadSignatureAndKeyDoNotTouchLastGoodCache() throws {
@@ -77,6 +111,31 @@ final class CatalogTests: XCTestCase {
             XCTAssertEqual(try c.store.downloads, [c.item()])
         }
         XCTAssertNil(try MiaiModelStore(directory: c.directory).cachedCatalog)
+    }
+
+    func testCacheDoesNotReplaceBrokenLinksOrNonFiles() throws {
+        let c = TestCatalog()
+        defer { c.clean() }
+        let store = try c.store
+        let fs = FileManager.default
+        let signed = try c.signed([c.item()])
+        try fs.createDirectory(at: c.directory, withIntermediateDirectories: true)
+        let target = c.directory.appendingPathComponent("other")
+        for contents in [Data?.none, Data([2, 3, 5])] {
+            if let contents { try contents.write(to: target) }
+            try fs.createSymbolicLink(at: store.cacheURL, withDestinationURL: target)
+            XCTAssertNil(store.cachedCatalog)
+            XCTAssertThrowsError(try store.accept(signed)) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+            XCTAssertTrue(try store.cacheURL.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
+            XCTAssertEqual(try? Data(contentsOf: target), contents)
+            try fs.removeItem(at: store.cacheURL)
+        }
+        try fs.createDirectory(at: store.cacheURL, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try store.accept(signed)) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+        XCTAssertTrue(try store.cacheURL.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true)
+        try fs.removeItem(at: store.cacheURL)
+        XCTAssertEqual(try store.accept(signed).revision, 1)
+        XCTAssertEqual(try store.accept(signed).revision, 1)
     }
 
     func testRejectsRollbackAndSameRevisionEquivocationAfterRestart() throws {
@@ -98,14 +157,22 @@ final class CatalogTests: XCTestCase {
         let ok = c.item()
         _ = try store.accept(c.signed([ok]))
         let before = try Data(contentsOf: store.cacheURL)
+        let encoded = String(decoding: try c.signed([ok], 2).payload, as: UTF8.self)
+        for (text, failure) in [(#"{"schema":2,"newLayout":true}"#, MiaiError.incompatibleCatalog),
+                                (encoded.replacingOccurrences(of: "fp32", with: "fp64"), .invalidCatalog)] {
+            let bytes = Data(text.utf8)
+            let unknown = SignedCatalog(payload: bytes, signature: try c.signer.signature(for: bytes))
+            XCTAssertThrowsError(try store.accept(unknown)) { XCTAssertEqual($0 as? MiaiError, failure) }
+            XCTAssertEqual(try Data(contentsOf: store.cacheURL), before)
+        }
         let invalid = try [
             c.signed([], 2), c.signed([ok], 0), c.signed([ok], 2, schema: 2),
-            c.signed([ok], 2, sdk: "0.1.1"), c.signed([ok], 2, sdk: "0.10.0"),
+            c.signed([ok], 2, sdk: "0.1.2"), c.signed([ok], 2, sdk: "0.10.0"),
             c.signed([ok], 2, sdk: "0.1"), c.signed([ok, ok], 2),
             c.signed([ok, c.item("3P")], 2), c.signed([ok, c.item("new", contract: 2)], 2),
-            c.signed([ok, c.item(precision: .mixed, version: "2614")], 2),
+            c.signed([ok, c.item(version: "2612")], 2),
             c.signed([c.item(bytes: 0)], 2), c.signed([c.item(bytes: 1 << 31)], 2),
-            c.signed([c.item(precision: .automatic)], 2), c.signed([c.item("../elsewhere")], 2),
+            c.signed([c.item(variant: .fourPlayer)], 2), c.signed([c.item("../elsewhere")], 2),
             c.signed([c.item("bad\n")], 2), c.signed([c.item(digest: "AA")], 2),
             c.signed([c.item(version: "latest")], 2)
         ]
@@ -121,13 +188,13 @@ final class CatalogTests: XCTestCase {
         defer { c.clean() }
         let store = try c.store
         _ = try store.accept(c.signed([c.item()]))
-        let extra = c.item("another-table", precision: .mixed, version: "2614")
+        let extra = c.item("another-table", version: "2614")
         _ = try store.accept(c.signed([c.item(), extra], 2))
         XCTAssertEqual(try store.resolve(modelID: "another-table"), extra)
         XCTAssertEqual(extra.url.absoluteString,
                        "https://github.com/Sunalamye/MiaiCoreML/releases/download/models-2614/" + extra.filename)
         XCTAssertEqual(store.status(extra), .notInstalled)
-        XCTAssertThrowsError(try store.resolve(modelID: "another-table", precision: .fp32))
+        XCTAssertEqual(extra.precision, .fp32)
         XCTAssertEqual(try c.store.downloads, [c.item(), extra])
     }
 

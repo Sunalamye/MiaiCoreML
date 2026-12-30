@@ -1,55 +1,61 @@
-# App 整合與狀態
+# 模型管理、推論與狀態
 
-## 模型管理頁
+## App 負責的選擇
 
-建議將 `MiaiModelStore` 作為 App 共用的服務。`try MiaiModelStore()` 不建立目錄或發出請求。macOS 和 iOS 都使用 Application Support 下的 `MiaiCoreML` 專用目錄。若指定其他位置，請使用 App 自己管理的本機目錄，不要與其他模型管理程式共用。使用網路的沙盒 App 需允許對外連線。
+建立一個專用的 `MiaiModelStore`。建構 store 不會建立資料夾，不會檢查網路。下載、選用、移除是三個獨立動作。範例見 [README](../README.md)。
 
-1. 首次開啟先讀 `store.downloads` 和 `store.status(item)`。空清單不會妨礙其他功能。
-2. 開啟模型管理頁才背景呼叫 `try await store.refreshCatalog()`。這會嘗試抓取兩份小型中繼資料。遇到失敗請顯示上次可用資料並提供重試。
-3. 以 `modelID` 區分系列，以 `variant` 選擇投影契約，以 `precision` 選擇檔案。自訂頁面不要硬編碼模型名稱。`.automatic` 是選擇規則，沒有同名的下載檔。
-4. 使用者按下載或更新才呼叫 `try await store.install(item)`。安裝前、提交前都會確認所選項目仍在已簽署的清單裡。若收到 `.catalogChanged`，重新讀取清單讓使用者選擇。
-5. 頁面消失或使用者按取消時，取消該安裝 Task。取消會在檔案操作或編譯的檢查點生效。完成原子切換之後視為已安裝。
-6. 移除時使用 `try store.remove(item)`。另外一種精度、其他系列和偏好不受影響。
+- `MiaiModelSettings(store:modelID:onUse:onRemove:)` 是可選的 SwiftUI 介面。`modelID` 指定初始瀏覽項目。切換清單焦點不會改變對局使用的模型。`onUse` 收到已開啟並通過推論檢查的實際描述，`onRemove` 只在移除成功後回報相應 ID。
+- App 按 `model.variant.players` 分開保存三麻與四麻的 `modelID`，不要從 ID 文字猜桌型。移除模型時只清除指向該 ID 的選擇。未選用 Miai、儲存位置不可用、首次離線或模型損壞時，保留原有引擎。
+- 讀取模型、檔案驗證、推論和複盤要離開 UI 執行緒。進度回呼可能從其他執行緒呼叫。每個分析工作應有自己的實例，依事件時間順序序列化處理。
 
-`MiaiModelSettings(store:)` 已處理以上流程。若只需要底層 API，可僅連結 `MiaiCoreML`。要處理牌譜再加入 `MiaiReplay`。三個產品都不含模型清單或權重，`MiaiDownloads` 的資源是介面翻譯。
+## 管理流程
 
-| 狀態 | 判定與處理 |
-| --- | --- |
-| `notInstalled` | 可以下載一份，離線時不下載 |
-| `installed` | 描述與本機收據相符，開啟時再核對已編譯檔案雜湊 |
-| `updateAvailable` | 目錄仍可用。下載、驗證和試跑新版成功後才原子切換 |
-| `damaged` | 缺少預期檔案或目錄異常。可嘗試重新安裝已簽署的項目 |
-
-`status` 是快速的中繼資料檢查。若 `open` 發現位元損壞，請顯示修復操作並重新呼叫 `install`。對於不明檔案、連結或沒有管理標記的目錄，套件會拒絕直接取代。已安裝而後續清單不再列出的版本仍可從本機使用和移除。
-
-## 偏好與失敗回退
-
-```swift
-try store.savePreferences(.init(precision: .mixed, hardware: .cpuAndGPU))
-let selected = try store.resolve(modelID: chosenID)
-let loaded = try store.open(modelID: chosenID)
-```
-
-- 偏好以 store 為單位保存。`open` 不連線，也不自動安裝第二份檔案。如果明確指定的精度不存在，會回報錯誤。
-- 自動精度先沿用已裝的版本，兩種都有時優先 FP32。若載入或檔案核對失敗，可使用本機另一份相容版本。`loaded.descriptor` 會指出實際精度。
-- 使用非純 CPU 配置載入或預測失敗時，若允許回退，套件以相同模型版本在 CPU 重試。重試不會再次提交前一步的歷史。可讀取 `requestedHardware`、`configuredHardware` 和 `fellBackToCPU`。這些欄位無法證明哪個運算單元執行了某一層。
-- 以 `allowFallback: false` 測試特定設定時，套件停用重試。硬體選擇仍受 Core ML 約束。參考 [Apple 的 ML Program 精度說明](https://apple.github.io/coremltools/docs-guides/source/typed-execution.html)。
-
-## 牌譜與推論
-
-`MiaiReplay.review` 接受單一視角、有 `start_game` 到 `end_game` 邊界的 MJAI JSONL。每局須有起始手牌和分數、事件及 `end_kyoku`。會隱藏其他玩家的起手牌和摸牌，移除 Naki 的附加欄位，轉換三麻拔北事件。遇到快照、缺少自己手牌、格式無法辨識或不支援的事件就停止。這個解析器不重建未錄製的事件，也不作完整牌局合法性裁判。
-
-複盤結果按原始行號、局和候選動作排列。`options` 只包含合法候選，`actionJSON` 保留 MJAI 結構，`reach_dahai` 表示立直及打牌的組合。需要危險度或完整機率時，傳入 `onFrame`，該回呼也包含強制動作步驟。回呼應立即處理需要的欄位，避免保留整場的所有張量。
-
-自行投影時，每位觀察者建立獨立 `MiaiSession`。每局開始呼叫 `reset()`。`advance` 在完成預測和輸出檢查後更新環形歷史，`probe` 只讀取。每次使用下列展平的資料，維度從左到右排列。
-
-| 欄位 | 三麻 | 四麻及 H |
+| 目前狀態 | 觸發與檢查 | 結果與副作用 |
 | --- | --- | --- |
-| `cells`，Int32，空位為 -1 | 31 × 60 | 39 × 72 |
-| `legal`，UInt8，至少一個 1，其他為 0 或 1 | 409 | 684 |
-| `policy` 與 `logits` | 409 | 684 |
+| 尚無清單 | 開管理頁。讀本機 `downloads`、`cachedCatalog`，呼叫 `refreshCatalog()` | 只取 JSON 和簽章，失敗可繼續用原功能 |
+| 有清單或收據 | 驗簽、檢查格式和版本 | 完整通過才原子更新快取。下架但有收據的模型可離線開啟 |
+| 檢查中 | 對每個項目執行 `status(_:)` | 核對目錄、所有權、已簽署的描述、檔案清冊、模型中繼資料與 CPU 試算。每次重新檢查用新序號，丟棄舊結果 |
+| `notInstalled` | 使用者點下載 | 檢查項目仍在可下載清單，再取得該項目專用鎖 |
+| `installed` | 開啟、選用或移除 | `open` 重新驗證本機內容。重複安裝有效同版可直接重用 |
+| `updateAvailable` | 使用舊版或點更新 | 只有更新成功才切換。舊工作階段保持原模型 |
+| `damaged` | 點修復或移除 | 受管理的損壞目錄可重建。無法證明安全的路徑拒絕操作 |
+| `busy` | 其他程序正在安裝或移除 | 暫停衝突動作，稍後重新檢查 |
+| 作業進行中 | 取消、離頁、清單也正在刷新 | 不啟動第二份工作。取消後等待工作清理，完成時只重讀最新狀態 |
+| 下架且收據損壞 | 列出 `unlistedModelIDs`，明確要求 `removeLocal(modelID:)` | 只處理所有權標記完整的項目，不猜測下載位置 |
+
+自訂管理頁可用 `store.cachedCatalog?.models` 判斷目前仍可下載的項目。`store.downloads` 也會包含已有有效收據的下架模型。選取的描述交給 `try await store.install(item)`，以 `Task.cancel()` 取消。模型安裝與清單更新共用以下規則。
+
+1. 每個系列使用獨立目錄鎖。網路傳輸期間不持有清單寫鎖。開始時和即將提交時都要求清單仍含完全相同的描述。寫入清單及偏好時也使用目錄鎖。
+2. 在同一個檔案系統內建立私有暫存目錄。依序取得模型、核對大小與 SHA-256、按允許的路徑解包、編譯、CPU 試算、建立收據。下載超過上限會回報 `sizeMismatch`，即使底層傳輸以取消結束。
+3. 提交點是排他改名或目錄原子交換。提交前失敗或取消保留原本有效的 `active`。提交完成之後，取消不能撤銷已完成的交換。強制結束程序時，下一次同系列的安裝或移除會檢查殘留交易。
+4. 只清理帶有作業識別和已知內容的暫存目錄。無法確認的檔案或缺少可信清冊的受管目錄會保留為 `Preserved-<UUID>`。無所有權標記的目錄及連結拒絕自動接管。不會因清單下架而刪檔。
+5. `preferences()` 預設為 `.all`。`savePreferences` 保存單一硬體偏好，覆寫無法解析的偏好前先備份，並回傳備份位置。失敗時讓使用者修正偏好或儲存位置，不自動安裝。
+
+## 逐筆分析與複盤
+
+`MiaiAnalyzer.consume` 逐行接收 MJAI。`MiaiReplay.review` 先驗證整份資料，再用相同投影和推論路徑分析。對局輸入由宿主提供。套件不連入遊戲，不上傳牌譜，也不執行遊戲操作。
+
+- 開局確定三人或四人、觀看座位、計分設定和東風局或半莊。`3p`、`4p` 可用 A、B、C，預設 A。`4p-H` 使用 H。缺少 `start_game.id` 時必須明確指定 `viewer`。有 id 時必須相符。
+- 每一局 `start_kyoku` 重置牌山、立直確認、和牌去重狀態和歷史。不推測自己的私牌。舊牌譜若省略別家莊家首摸，會在首個符合規則的動作前補一筆 `tsumo ?`，使用同一來源行號。`onFrame` 能看到兩步，`consume` 回傳原事件的結果。
+- 重複立直確認和同一家的重複和牌不再推進。多家榮和保留每名實際贏家的事件。終局後追加寶牌指示牌、錯誤座位、不完整的重連快照或不合法的時間順序都不能接著推論。
+- 一旦輸入失序、推論失敗或工作中斷，丟棄該分析器，在下一個完整局首以正確的開局資料重新建立。工作階段不跨觀看座位，不把上局結果套到下一局。
+- Naki 每局固定一次本機選擇，保留內建引擎同步接收事件以供接手。雲端啟用時，對局沿用既有優先順序和授權。複盤建立獨立引擎和空操作表，清除錄影中的操作序號，不使用即時對局的授權。
+
+## 硬體與歷史狀態
+
+`.all` 由 Core ML 選擇相容裝置。`.cpuOnly` 與 `.cpuAndGPU` 限制可用範圍。`requestedHardware` 是要求值，`configuredHardware` 為目前載入使用的設定，`fellBackToCPU` 表示套件是否改用 CPU。實際運算單元另以 [Instruments 量測](../reports/benchmarks.md)。
+
+載入失敗或預測失敗時，非 CPU 設定可用 CPU 重試一次。`allowFallback: false` 可關閉重試。取消不觸發重試。重載會重新驗證收據和檔案，拒絕在同一局中換成新版權重。重試失敗不提交該步歷史，亦不改寫使用者偏好。
+
+低階介面使用 `model.makeSession()`。`probe` 試算而不提交，`advance` 成功時才寫入歷史，`reset` 清空。歷史含 6 層 K/V、127 個既有位置和本次觀測，位置計數跨環形緩衝區邊界遞增。輸出必須符合形狀、有限值、遮罩和機率分布要求。
+
+| 輸入或輸出 | 三麻 | 四麻與 H |
+| --- | ---: | ---: |
+| `cells`，Int32，-1 為空位 | 31 × 60 | 39 × 72 |
+| `legal`，UInt8，至少一個 1，其餘為 0 或 1 | 409 | 684 |
+| `policy` 及 `logits` | 409 | 684 |
 | `endings` | 409 × 32 | 684 × 32 |
 | `danger`，實體牌 × 對手 × 類別 | 29 × 2 × 7 | 37 × 3 × 7 |
-| `values` 與 `temperature` | 64 與 1 | 64 與 1 |
+| `values` 及 `temperature` | 64 與 1 | 64 與 1 |
 
-不同牌局間不要共用狀態。模型與工作階段各有鎖，App 仍應依時間順序提交牌局事件。錄製與複盤資料由呼叫端持有，不會傳送到下載伺服器。
+[清單與簽署](CATALOG.md) · [轉換與歸屬](CONVERSION.md) · [測試與重現](VALIDATION.md)

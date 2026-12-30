@@ -8,5 +8,10 @@
     "riichi-4p-2613.safetensors": "18fcb4e40aab77cb4d652614c27719f87ad446c97b5a6a218fa3cb1c30ef6a69",
     "riichi-4p-H-2613.safetensors": "cc3edb79e24d804e14a33300029aba920b00d701b7e6d000c56cbc04f65d90d1",
     "SHA256SUMS": "efc000b30abf84cbd322fc9b5f45589e253284e88fdc1a1836eabd3fb65ba2e6"
+  },
+  "normalizedProgramSHA256": {
+    "3p": "744ccf84ad196c72cda434cef716736ace1c3afea33405e1f0ef788ebfdacff6",
+    "4p": "b0a24eafb0222ce6804ab7359504d0b4ad5ea2867baf1975905aeee8bccd8ea5",
+    "4p-H": "54025c0b96e114c507157fb083ddb50f8a8ccddc36d1144ad7e1fdc59c99f5a6"
   }
 }

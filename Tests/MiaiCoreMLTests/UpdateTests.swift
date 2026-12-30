@@ -1,3 +1,4 @@
+import CoreML
 import Foundation
 import XCTest
 @testable import MiaiCoreML
@@ -21,6 +22,8 @@ final class UpdateTests: XCTestCase {
         _ = try store.accept(oldCatalog)
         try await store.install(old, from: release)
         let original = try store.open(.threePlayer, preferences: .init(hardware: .cpuOnly))
+        let reload = try XCTUnwrap(original.reloadCPU)
+        XCTAssertEqual(try reload().configuration.computeUnits, .cpuOnly)
         let future = try c.item(version: "2614", digest: MiaiDownload.digest(nextFile),
                                 bytes: Int64(nextFile.resourceValues(forKeys: [.fileSizeKey]).fileSize!),
                                 checkpoint: old.checkpointSHA256)
@@ -76,6 +79,9 @@ final class UpdateTests: XCTestCase {
         XCTAssertNotEqual(try Data(contentsOf: receipt), before)
         XCTAssertEqual(store.status(future), .installed(version: "2614"))
         try original.smokeTest()
+        XCTAssertThrowsError(try reload().configuration.computeUnits) {
+            XCTAssertEqual($0 as? MiaiError, .wrongModel)
+        }
         try FileManager.default.removeItem(at: store.cacheURL)
         let relaunched = try c.store
         XCTAssertEqual(relaunched.cachedCatalog?.revision, 4)
@@ -91,6 +97,8 @@ final class UpdateTests: XCTestCase {
         try await relaunched.install(another, from: mirror)
         try relaunched.open(modelID: "candidate", preferences: .init(hardware: .cpuOnly)).smokeTest()
         try relaunched.remove(another)
+        let removed = c.directory.appendingPathComponent(another.id)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: removed.path), [".miai"])
         XCTAssertEqual(relaunched.status(future), .installed(version: "2614"))
         XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: parent.path)), ["active", ".miai"])
     }

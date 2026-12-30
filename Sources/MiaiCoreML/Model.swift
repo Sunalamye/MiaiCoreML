@@ -41,7 +41,7 @@ public final class MiaiModel: @unchecked Sendable {
     private let lock = NSLock()
     private var configuration: MiaiHardware
     private var model: MLModel
-    private let reloadCPU: (() throws -> MLModel)?
+    let reloadCPU: (() throws -> MLModel)?
     private let predict: (MLModel, MLFeatureProvider) throws -> MLFeatureProvider
 
     static func load(_ compiled: URL, hardware: MiaiHardware) throws -> MLModel {
@@ -56,6 +56,7 @@ public final class MiaiModel: @unchecked Sendable {
          predict: @escaping (MLModel, MLFeatureProvider) throws -> MLFeatureProvider = {
              try $0.prediction(from: $1)
          }, reloadCPU: (() throws -> MLModel)? = nil) throws {
+        try Task.checkCancellation()
         self.descriptor = descriptor
         self.requestedHardware = hardware
         self.configuration = hardware
@@ -64,17 +65,28 @@ public final class MiaiModel: @unchecked Sendable {
         do {
             model = try loader(compiled, hardware)
         } catch {
-            guard allowFallback, hardware != .cpuOnly, !(error is CancellationError) else { throw error }
+            guard allowFallback, hardware != .cpuOnly else { throw error }
+            try Self.checkRetry(error)
             model = try loader(compiled, .cpuOnly)
             configuration = .cpuOnly
         }
+        try Task.checkCancellation()
         try validate(model)
+    }
+
+    private static func checkRetry(_ error: Error) throws {
+        try Task.checkCancellation()
+        if error is CancellationError || (error as? URLError)?.code == .cancelled ||
+            (error as? CocoaError)?.code == .userCancelled {
+            throw error
+        }
     }
 
     private func validate(_ model: MLModel) throws {
         let description = model.modelDescription
         let tags = description.metadata[.creatorDefinedKey] as? [String: String]
         guard tags?["miai.variant"] == variant.rawValue, tags?["miai.contract"] == "1",
+              tags?["miai.encoding"] == "riichi-\(variant.players)p-2612",
               tags?["miai.precision"] == descriptor.precision.rawValue,
               tags?["miai.sha256"] == descriptor.checkpointSHA256,
               description.metadata[.versionString] as? String == descriptor.version else {
@@ -96,7 +108,7 @@ public final class MiaiModel: @unchecked Sendable {
     /// Allocate separate history per viewer. Do not share a session across games.
     public func makeSession() throws -> MiaiSession { try MiaiSession(self) }
 
-    func smokeTest() throws {
+    public func smokeTest() throws {
         let cells = Array(repeating: Int32(-1), count: variant.keys * variant.slots)
         var mask = Array(repeating: UInt8(0), count: variant.actions)
         mask[variant.actions - 1] = 1
@@ -107,15 +119,18 @@ public final class MiaiModel: @unchecked Sendable {
     fileprivate func run<T>(_ input: MLFeatureProvider, read: (MLFeatureProvider) throws -> T) throws -> T {
         lock.lock()
         defer { lock.unlock() }
+        try Task.checkCancellation()
         do {
             return try read(predict(model, input))
         } catch {
-            guard configuration != .cpuOnly, let reloadCPU, !(error is CancellationError) else { throw error }
-            try Task.checkCancellation()
+            guard configuration != .cpuOnly, let reloadCPU else { throw error }
+            try Self.checkRetry(error)
             let replacement = try reloadCPU()
+            try Task.checkCancellation()
             try validate(replacement)
             // Rerun the uncommitted frame. Keep the old configuration if both fail.
             let result = try read(predict(replacement, input))
+            try Task.checkCancellation()
             configuration = .cpuOnly
             model = replacement
             return result

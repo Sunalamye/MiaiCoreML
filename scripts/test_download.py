@@ -18,8 +18,9 @@ parser.add_argument("downloads", type=Path)
 args = parser.parse_args()
 catalog = json.loads((args.downloads / "catalog.json").read_text())["models"]
 items = {r["filename"]: r for r in catalog}
-assert len(items) == 6
+assert len(items) == 3 and all(r["precision"] == "fp32" for r in catalog)
 requests = []
+queries = []
 started, unblock = Event(), Event()
 mode = "ok"
 
@@ -29,10 +30,15 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        route, name = self.path.lstrip("/").split("/", 1)
+        path, _, query = self.path.partition("?")
+        route, name = path.lstrip("/").split("/", 1)
         requests.append((route, name))
+        queries.append((name, query, self.headers.get("Accept-Encoding")))
         if route == "index" and name in ("v1.json", "v1.sig"):
             data = (args.downloads / ("catalog.json" if name == "v1.json" else name)).read_bytes()
+            if mode == "status":
+                self.send_error(503)
+                return
             if mode == "offline":
                 self.close_connection = True
                 return
@@ -41,12 +47,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Location", "/ok/" + name)
                 self.end_headers()
                 return
-            if mode == "tampered" and name == "v1.json":
-                data = data.replace(b'"revision": 1', b'"revision": 9')
+            if (mode == "tampered" or (mode == "skew" and not query.startswith("pair="))) and name == "v1.json":
+                data = data.replace(b'"revision": 2', b'"revision": 9')
             if mode == "forged" and name == "v1.sig":
                 data = b"aa" + data[2:] if not data.startswith(b"aa") else b"bb" + data[2:]
+            if mode in ("large", "unknown-large") and name == "v1.sig":
+                data = b"X" * 129
             self.send_response(200)
-            self.send_header("Content-Length", str(len(data)))
+            if mode == "advertised":
+                self.send_header("Content-Length", "2000000")
+            elif mode != "unknown-large":
+                self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             try:
                 self.wfile.write(data[:25] if mode == "short" else data)
@@ -58,12 +69,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         if route in ("redirect", "blocked"):
             self.send_response(302)
-            self.send_header("Location", "/ok/" + name if route == "redirect" else "http://invalid.invalid/" + name)
+            self.send_header("Location", "/ok/" + name if route == "redirect" else "http://127.0.0.1:1/" + name)
             self.end_headers()
             return
         size = items[name]["byteCount"]
         self.send_response(200)
-        self.send_header("Content-Length", str(size + int(route == "oversized")))
+        if route != "extra":
+            self.send_header("Content-Length", str(size + int(route == "oversized")))
         self.end_headers()
         try:
             with (args.downloads / name).open("rb") as src:
@@ -78,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
                     unblock.wait(25)
                 while chunk := src.read(1 << 18):
                     self.wfile.write(chunk)
-                if route == "oversized":
+                if route in ("extra", "oversized"):
                     self.wfile.write(b"X")
         except (BrokenPipeError, ConnectionResetError):
             pass
@@ -92,6 +104,8 @@ def exercise(root, base):
     def command(*args_, failure=False):
         r = subprocess.run([args.executable, *args_], capture_output=True, timeout=100,
                            text=True, env=env)
+        if r.returncode < 0:
+            raise RuntimeError(f"CLI process crashed {r.returncode}")
         assert r.returncode == (1 if failure else 0), (args_, r.returncode, r.stderr[-400:])
         return r.stdout + r.stderr
 
@@ -105,23 +119,32 @@ def exercise(root, base):
     command("refresh", failure=True)
     assert not root.exists() and command("list") == ""
     mode = "ok"
-    assert "revision 1 assets 6" in command("refresh")
+    assert "revision 2 assets 3" in command("refresh")
+    count = len(requests)
+    mode = "skew"
+    assert "revision 2 assets 3" in command("refresh")
+    assert len(requests) - count == 4
+    checks.append("recover one skewed pair only after re-fetching both signed files")
     assert command("list").count("notInstalled") == len(items)
     cache = root/"catalog-v1.cache"
     saved = cache.read_bytes()
-    for mode in ("offline", "short", "forged", "tampered", "redirect"):
-        command("refresh", failure=True)
+    for mode in ("offline", "short", "forged", "tampered", "redirect", "large", "unknown-large"):
+        problem = command("refresh", failure=True)
+        if mode in ("large", "unknown-large"):
+            assert "Unexpected download size" in problem, problem
         assert cache.read_bytes() == saved
         assert command("list").count("notInstalled") == len(items)
     mode = "ok"
     assert all(route == "index" for route, name in requests)
     checks.append("signed catalog only, offline on first use, failed refresh keeps verified cache")
-    for bad in ("missing", "short", "corrupt", "oversized", "blocked"):
+    for bad in ("missing", "short", "corrupt", "oversized", "extra", "blocked"):
         response = command("install", "3p", base + bad, failure=True)
         assert "notInstalled" in command("list") and not (root / "3p-fp32/active").exists()
         assert "compiling" not in response
         if bad == "corrupt":
             assert "SHA-256 mismatch" in response, response
+        if bad in ("oversized", "extra"):
+            assert "Unexpected download size" in response, response
         if bad == "blocked":
             assert "HTTP 302" in response, response
         if bad == "missing":
@@ -139,7 +162,8 @@ def exercise(root, base):
                 assert "Another operation" in command("install", "3p", base+"ok", failure=True)
                 assert "Another operation" in command("remove", "3p", failure=True)
                 proc.send_signal(sig)
-                assert proc.wait(timeout=6) != 0
+                code = proc.wait(timeout=10)
+                assert code == (128 + sig if sig != signal.SIGKILL else -sig), (sig, code)
             finally:
                 if proc.poll() is None:
                     proc.kill()
@@ -151,28 +175,28 @@ def exercise(root, base):
         clean()
         checks.append(sig.name + " + exclusive lock and orphan recovery")
 
-    assert command("preferences").strip() == "automatic all"
-    assert command("preferences", "--precision", "mixed", "--hardware", "cpuOnly").strip() == "mixed cpuOnly"
-    assert command("preferences").strip() == "mixed cpuOnly"
+    assert command("preferences").strip() == "all"
+    assert command("preferences", "--hardware", "cpuOnly").strip() == "cpuOnly"
+    assert command("preferences").strip() == "cpuOnly"
     command("install", "4p", base + "ok")
-    assert (root / "4p-mixed/active").exists() and not (root / "4p-fp32").exists()
+    assert (root / "4p-fp32/active").exists()
     request_count = len(requests)
-    command("preferences", "--precision", "automatic", "--hardware", "all")
-    command("install", "4p", base + "missing")
-    assert not (root / "4p-fp32").exists()
-    assert len(requests) == request_count
-    command("remove", "4p", "--precision", "mixed")
-    checks.append("saved preferences, single download, automatic reuses local mixed")
+    for setting in ("cpuAndGPU", "all"):
+        assert command("preferences", "--hardware", setting).strip() == setting
+        command("install", "4p", base + "missing")
+        assert len(requests) == request_count
+        assert len(list(root.rglob("Network.mlmodelc"))) == 1
+    command("remove", "4p")
+    checks.append("hardware preference changes reuse one file without requests")
     for item in catalog:
         key = item["variant"]
-        flags = ["--precision", item["precision"]]
         asset = key + "-" + item["precision"]
-        response = command("install", key, base + "redirect", *flags)
+        response = command("install", key, base + "redirect")
         assert "validating" in response and "installed" in response
         assert (root / asset / "active" / "Network.mlmodelc").is_dir()
         assert requests[-2:] == [("redirect",item["filename"]),("ok",item["filename"])]
         count = len(requests)
-        command("install", key, base + "missing", *flags)
+        command("install", key, base + "missing")
         assert len(requests) == count
         clean()
         checks.append(asset + " redirect, download, verify, compile, predict, offline cache hit")
@@ -183,7 +207,7 @@ def exercise(root, base):
     mode = "ok"
     count = len(requests)
     for index, item in enumerate(catalog):
-        command("remove", item["variant"], "--precision", item["precision"])
+        command("remove", item["variant"])
         assert not (root / (item["variant"] + "-" + item["precision"]) / "active").exists()
         assert command("list").count("notInstalled") == index + 1
     assert len(requests) == count
@@ -193,12 +217,13 @@ def exercise(root, base):
     print(json.dumps({"checks": checks, "requests": len(requests)}, indent=2))
 
 
-with TemporaryDirectory() as d, ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        exercise(Path(d)/"store", f"http://127.0.0.1:{server.server_port}/")
-    finally:
-        unblock.set()
-        server.shutdown()
-        thread.join(timeout=8)
+if __name__ == "__main__":
+    with TemporaryDirectory() as d, ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            exercise(Path(d)/"store", f"http://127.0.0.1:{server.server_port}/")
+        finally:
+            unblock.set()
+            server.shutdown()
+            thread.join(timeout=8)

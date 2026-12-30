@@ -11,7 +11,7 @@ final class SessionTests: XCTestCase {
         let release = try fixtureDirectory()
         let store = try MiaiModelStore(directory: root)
         try await store.refreshCatalog(from: release)
-        let item = try await store.install(v, precision: .fp32, from: release)
+        let item = try await store.install(v, from: release)
         return (store, item, root.appendingPathComponent(item.id + "/active/Network.mlmodelc"))
     }
 
@@ -61,7 +61,7 @@ final class SessionTests: XCTestCase {
         let c = TestCatalog()
         defer { c.clean() }
         let (store, descriptor, url) = try await model(in: c.directory)
-        let requested = MiaiPreferences(precision: .fp32, hardware: .cpuAndGPU)
+        let requested = MiaiPreferences(hardware: .cpuAndGPU)
         try store.savePreferences(requested)
         func failGPU(_ file: URL, _ hardware: MiaiHardware) throws -> MLModel {
             guard hardware == .cpuOnly else { throw MiaiError.invalidOutput }
@@ -100,7 +100,7 @@ final class SessionTests: XCTestCase {
         let c = TestCatalog()
         defer { c.clean() }
         let (store, item, url) = try await model(in: c.directory)
-        let other = try store.resolve(v, precision: .mixed)
+        let other = try store.resolve(.fourPlayer)
         XCTAssertThrowsError(try MiaiModel(compiled: url, descriptor: other, hardware: .cpuOnly)) {
             XCTAssertEqual($0 as? MiaiError, .wrongModel)
         }

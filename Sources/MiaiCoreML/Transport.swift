@@ -48,12 +48,18 @@ struct CatalogTransport: Sendable {
         return url.host == "release-assets.githubusercontent.com" || url.host == "objects.githubusercontent.com"
     }
 
-    func catalogFile(_ name: String, limit: Int) async throws -> Data {
+    func acceptsResponse(_ url: URL?, original: URL) -> Bool {
+        guard let url else { return false }
+        return url == original || allowsRedirect(url, original: original)
+    }
+
+    func catalogFile(_ name: String, limit: Int, nonce: String? = nil) async throws -> Data {
         var endpoint = MiaiCatalog.endpoint
         #if MIAI_LOOPBACK_TESTS
         if let testEndpoint { endpoint = testEndpoint }
         #endif
-        let url = endpoint.appendingPathComponent(name)
+        var url = endpoint.appendingPathComponent(name)
+        if let nonce { url.append(queryItems: [URLQueryItem(name: "pair", value: nonce)]) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         let session = Self.session()

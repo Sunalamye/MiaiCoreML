@@ -2,7 +2,7 @@ import CoreML
 import Darwin
 import Foundation
 
-/// Each variant and precision has its own lock, receipt and atomic installation.
+/// Each model has its own lock, receipt and atomic installation.
 /// Only refreshCatalog() fetches metadata. Only install() downloads weights.
 public final class MiaiModelStore: Sendable {
     public typealias Progress = @Sendable (MiaiProgress) -> Void
@@ -38,15 +38,25 @@ public final class MiaiModelStore: Sendable {
         directory.appendingPathComponent(item.id, isDirectory: true)
     }
 
+    private func parentFolder(_ modelID: String) throws -> URL {
+        guard MiaiDownload.validID(modelID) else { throw MiaiError.unsafeDirectory }
+        return directory.appendingPathComponent(modelID + "-fp32", isDirectory: true)
+    }
+
     private func active(_ item: MiaiDownload) -> URL {
         folder(item).appendingPathComponent("active", isDirectory: true)
     }
 
     private func requireOwned(_ url: URL, by item: MiaiDownload) throws {
+        try requireOwned(url, id: item.id)
+    }
+
+    private func requireOwned(_ url: URL, id: String) throws {
         try requireDirectory(url)
         let marker = url.appendingPathComponent(".miai")
-        guard (try? marker.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false,
-              (try? Data(contentsOf: marker)) == Data(item.id.utf8)
+        guard let type = try? marker.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey]),
+              type.isSymbolicLink == false, type.isRegularFile == true, type.fileSize == id.utf8.count,
+              (try? Data(contentsOf: marker)) == Data(id.utf8)
         else { throw MiaiError.unsafeDirectory }
     }
 
@@ -54,7 +64,7 @@ public final class MiaiModelStore: Sendable {
         try requireOwned(current, by: item)
         let names = try fs.contentsOfDirectory(atPath: current.path)
         let managed = [".miai", "receipt.json", "Network.mlmodelc", "NOTICE.txt", "MODEL-LICENSE.txt"]
-        guard Set(names).isSubset(of: managed) else { throw MiaiError.unsafeDirectory }
+        guard Set(names) == Set(managed) else { throw MiaiError.unsafeDirectory }
         for name in names {
             let type = try current.appendingPathComponent(name).resourceValues(forKeys: [.isSymbolicLinkKey])
             guard type.isSymbolicLink == false else { throw MiaiError.unsafeDirectory }
@@ -62,18 +72,19 @@ public final class MiaiModelStore: Sendable {
     }
 
     private func receipt(_ item: MiaiDownload) throws -> Receipt {
-        guard item.modelID.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_-]{0,47}\z"#, options: .regularExpression) != nil
-        else { throw MiaiError.unsafeDirectory }
+        guard MiaiDownload.validID(item.modelID) else { throw MiaiError.unsafeDirectory }
         let current = active(item)
         guard fs.fileExists(atPath: current.path) else { throw MiaiError.notInstalled }
         try checkRoot()
         try requireOwned(folder(item), by: item)
         try requireManagedTree(current, by: item)
         let url = current.appendingPathComponent("receipt.json")
-        guard let info = try? JSONDecoder().decode(Receipt.self, from: Data(contentsOf: url)),
+        let type = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard type.isRegularFile == true, (type.fileSize ?? .max) < 4_000_000,
+              let info = try? JSONDecoder().decode(Receipt.self, from: Data(contentsOf: url)),
               info.download.id == item.id, !info.files.isEmpty,
               (try? info.source.verify(key: key).models.contains(info.download)) == true,
-              fs.fileExists(atPath: current.appendingPathComponent("Network.mlmodelc").path)
+              (try? requireDirectory(current.appendingPathComponent("Network.mlmodelc"))) != nil
         else { throw MiaiError.damaged }
         return info
     }
@@ -84,7 +95,7 @@ public final class MiaiModelStore: Sendable {
                                                         options: [.skipsHiddenFiles]) else { return [] }
         return folders.compactMap { parent -> Receipt? in
             let name = parent.lastPathComponent
-            guard name.hasSuffix("-mixed") || name.hasSuffix("-fp32"),
+            guard name.hasSuffix("-fp32"),
                   (try? requireDirectory(parent)) != nil else { return nil }
             let current = parent.appendingPathComponent("active")
             let record = current.appendingPathComponent("receipt.json")
@@ -120,51 +131,79 @@ public final class MiaiModelStore: Sendable {
                   (catalog.revision == old.catalog.revision && source.payload == old.source.payload)
             else { throw MiaiError.staleCatalog }
         }
-        if fs.fileExists(atPath: cacheURL.path) {
-            let type = try cacheURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            guard type.isRegularFile == true, type.isSymbolicLink == false else { throw MiaiError.unsafeDirectory }
+        // A family ID cannot silently switch table or move an installation backwards.
+        let previous = (currentCatalog()?.catalog.models ?? []) + localReceipts().map(\.download)
+        for item in catalog.models {
+            for prior in previous where item.modelID.lowercased() == prior.modelID.lowercased() {
+                guard item.modelID == prior.modelID, item.variant == prior.variant else {
+                    throw MiaiError.incompatibleCatalog
+                }
+                guard item.version.compare(prior.version, options: .numeric) != .orderedAscending else {
+                    throw MiaiError.staleCatalog
+                }
+            }
         }
+        // fileExists follows symlinks and reports a dangling link as absent.
+        var entry = stat()
+        if lstat(cacheURL.path, &entry) == 0 {
+            guard entry.st_mode & S_IFMT == S_IFREG else { throw MiaiError.unsafeDirectory }
+        } else if errno != ENOENT { throw MiaiError.unsafeDirectory }
         try Task.checkCancellation()
         try JSONEncoder().encode(source).write(to: cacheURL, options: .atomic)
         return catalog
     }
 
-    /// Metadata only. open() checks the actual bytes before using the compiled model.
+    private func checkInstallation(_ info: Receipt, in current: URL) throws {
+        try info.check(in: current)
+        let network = current.appendingPathComponent("Network.mlmodelc")
+        let model = try MiaiModel(compiled: network, descriptor: info.download, hardware: .cpuOnly,
+                                  allowFallback: false)
+        try model.smokeTest()
+    }
+
+    /// Hash the installed files and run one CPU prediction. Call off the main actor.
     public func status(_ item: MiaiDownload) -> MiaiStatus {
         do {
-            let installed = try receipt(item).download
+            let parent = try parentFolder(item.modelID)
+            guard fs.fileExists(atPath: parent.path) else { return .notInstalled }
+            try checkRoot()
+            let lease = try Lease(parent, exclusive: false)
+            defer { lease.release() }
+            let info = try receipt(item)
+            try checkInstallation(info, in: active(item))
+            let installed = info.download
             if installed != item {
                 return .updateAvailable(installed: installed.version, available: item.version)
             }
             return .installed(version: installed.version)
         } catch MiaiError.notInstalled { return .notInstalled }
+        catch MiaiError.busy { return .busy }
         catch { return .damaged }
     }
 
-    /// Defaults to the saved precision. Automatic reuses a local copy first and
-    /// prefers the FP32 reference on a fresh install or when both are present.
-    public func resolve(_ variant: MiaiVariant, precision: MiaiPrecision? = nil) throws -> MiaiDownload {
-        try resolve(modelID: variant.rawValue, precision: precision)
+    /// Owned entries without a usable receipt or a current listing. No guessed URLs.
+    public var unlistedModelIDs: [String] {
+        let known = Set(downloads.map(\.modelID))
+        guard (try? checkRoot()) != nil,
+              let names = try? fs.contentsOfDirectory(atPath: directory.path) else { return [] }
+        return names.compactMap { name -> String? in
+            guard name.hasSuffix("-fp32") else { return nil }
+            let modelID = String(name.dropLast(5))
+            guard !known.contains(modelID), let parent = try? parentFolder(modelID),
+                  (try? requireOwned(parent, id: name)) != nil,
+                  (try? requireOwned(parent.appendingPathComponent("active"), id: name)) != nil else { return nil }
+            return modelID
+        }.sorted()
     }
 
-    public func resolve(modelID: String, precision: MiaiPrecision? = nil) throws -> MiaiDownload {
-        let choice = try precision ?? preferences().precision
-        let options = downloads.filter { $0.modelID == modelID }
-        guard !options.isEmpty else {
+    public func resolve(_ variant: MiaiVariant) throws -> MiaiDownload {
+        try resolve(modelID: variant.rawValue)
+    }
+
+    public func resolve(modelID: String) throws -> MiaiDownload {
+        guard let item = downloads.first(where: { $0.modelID == modelID }) else {
             throw cachedCatalog == nil ? MiaiError.missingCatalog : MiaiError.invalidCatalog
         }
-        if choice == .automatic {
-            for kind in [MiaiPrecision.fp32, .mixed] {
-                guard let item = options.first(where: { $0.precision == kind }) else { continue }
-                switch status(item) {
-                case .installed, .updateAvailable: return item
-                default: break
-                }
-            }
-        }
-        let selected: MiaiPrecision = choice == .automatic
-            ? (options.contains { $0.precision == .fp32 } ? .fp32 : .mixed) : choice
-        guard let item = options.first(where: { $0.precision == selected }) else { throw MiaiError.invalidCatalog }
         return item
     }
 
@@ -176,16 +215,9 @@ public final class MiaiModelStore: Sendable {
     public func open(modelID: String, preferences override: MiaiPreferences? = nil,
                      allowFallback: Bool = true) throws -> MiaiModel {
         let preference = try override ?? preferences()
-        let preferred = try resolve(modelID: modelID, precision: preference.precision)
-        do {
-            return try open(preferred, hardware: preference.hardware, allowFallback: allowFallback)
-        } catch {
-            guard allowFallback, preference.precision == .automatic,
-                  !(error is CancellationError), error as? MiaiError != .busy,
-                  let other = downloads.first(where: { $0.modelID == modelID && $0.id != preferred.id }),
-                  status(other) != .notInstalled else { throw error }
-            return try open(other, hardware: preference.hardware, allowFallback: true)
-        }
+        try Task.checkCancellation()
+        let item = try resolve(modelID: modelID)
+        return try open(item, hardware: preference.hardware, allowFallback: allowFallback)
     }
 
     private func open(_ item: MiaiDownload, hardware: MiaiHardware, allowFallback: Bool) throws -> MiaiModel {
@@ -197,7 +229,7 @@ public final class MiaiModelStore: Sendable {
         let current = active(item)
         try info.check(in: current)
         let network = current.appendingPathComponent("Network.mlmodelc")
-        return try MiaiModel(compiled: network, descriptor: info.download, hardware: hardware,
+        let model = try MiaiModel(compiled: network, descriptor: info.download, hardware: hardware,
                              allowFallback: allowFallback, reloadCPU: { [self] in
             // Reopen only this exact revision. Another process may have updated
             // or removed the model while the session was in use.
@@ -207,15 +239,17 @@ public final class MiaiModelStore: Sendable {
             try info.check(in: current)
             return try MiaiModel.load(network, hardware: .cpuOnly)
         })
+        try model.smokeTest()
+        return model
     }
 
-    /// The directory may be a local mirror or an HTTPS release directory. The
+    /// The optional directory is a local mirror. Without one, the pinned release URL is used. The
     /// active copy remains available until the candidate passes a prediction.
     @discardableResult
-    public func install(_ variant: MiaiVariant, precision: MiaiPrecision? = nil,
+    public func install(_ variant: MiaiVariant,
                         from folder: URL? = nil,
                         progress: @escaping Progress = { _ in }) async throws -> MiaiDownload {
-        let item = try resolve(variant, precision: precision)
+        let item = try resolve(variant)
         return try await install(item, from: folder, progress: progress)
     }
 
@@ -246,9 +280,12 @@ public final class MiaiModelStore: Sendable {
         let current = active(item)
         let replacing = fs.fileExists(atPath: current.path)
         if replacing {
-            try requireManagedTree(current, by: item)
+            try requireOwned(current, by: item)
             if let saved = try? receipt(item), saved.download == item,
-               (try? saved.check(in: current)) != nil {
+               (try? checkInstallation(saved, in: current)) != nil {
+                let catalogLock = try Lease(directory, exclusive: false)
+                defer { catalogLock.release() }
+                guard currentCatalog()?.catalog.models.contains(item) == true else { throw MiaiError.catalogChanged }
                 try Task.checkCancellation()
                 progress(.installed)
                 return item
@@ -284,29 +321,89 @@ public final class MiaiModelStore: Sendable {
         let catalogLock = try Lease(directory, exclusive: false)
         defer { catalogLock.release() }
         guard currentCatalog()?.catalog.models.contains(item) == true else { throw MiaiError.catalogChanged }
-        if replacing { try requireManagedTree(current, by: item) }
+        if replacing { try requireOwned(current, by: item) }
+        let preserve = replacing && needsPreservation(current, id: item.id)
         try Task.checkCancellation()
-        try renameDirectory(staged, current, swap: replacing)
+        if preserve {
+            // Move to a non-temporary name *before* swapping. Even a hard stop cannot
+            // leave user files in a transaction directory subject to automatic cleanup.
+            let backup = preservedLocation(in: parent)
+            try renameDirectory(staged, backup, swap: false)
+            do {
+                try Task.checkCancellation()
+                try renameDirectory(backup, current, swap: true)
+            } catch {
+                try? fs.removeItem(at: backup) // our unpublished candidate
+                throw error
+            }
+        } else {
+            try renameDirectory(staged, current, swap: replacing)
+        }
         progress(.installed)
         return item
     }
 
-    /// Remove only this specific artifact, never its sibling or the user's preferences.
-    public func remove(_ item: MiaiDownload) throws {
-        guard downloads.contains(item) else { throw MiaiError.invalidCatalog }
-        let parent = folder(item)
-        guard fs.fileExists(atPath: parent.path) else { return }
+    private func preservedLocation(in parent: URL) -> URL {
+        parent.appendingPathComponent("Preserved-" + UUID().uuidString, isDirectory: true)
+    }
+
+    /// Never discard untracked files, unexpected links, or a tree whose ownership
+    /// can no longer be reconstructed from its signed descriptor and file list.
+    private func needsPreservation(_ current: URL, id: String) -> Bool {
+        let url = current.appendingPathComponent("receipt.json")
+        guard let meta = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+              meta.isRegularFile == true, meta.isSymbolicLink == false, (meta.fileSize ?? .max) < 4_000_000,
+              let saved = try? JSONDecoder().decode(Receipt.self, from: Data(contentsOf: url)),
+              saved.download.id == id,
+              (try? saved.source.verify(key: key).models.contains(saved.download)) == true,
+              (try? requireManagedTree(current, by: saved.download)) != nil,
+              let files = try? Receipt.inventory(current) else { return true }
+        return !Set(files.keys).isSubset(of: saved.files.keys)
+    }
+
+    /// Returns the preservation directory, if removing an installation containing
+    /// unrecognized files. Removing one model never removes another or its settings.
+    @discardableResult
+    public func remove(_ item: MiaiDownload) throws -> URL? {
+        guard downloads.contains(item) || localReceipts().contains(where: { $0.download == item })
+        else { throw MiaiError.invalidCatalog }
+        return try removeLocal(modelID: item.modelID, expected: item)
+    }
+
+    /// Also works for a delisted model with a damaged receipt and intact ownership markers.
+    @discardableResult
+    public func removeLocal(modelID: String) throws -> URL? {
+        try removeLocal(modelID: modelID, expected: nil)
+    }
+
+    private func removeLocal(modelID: String, expected: MiaiDownload?) throws -> URL? {
+        try Task.checkCancellation()
+        let parent = try parentFolder(modelID)
+        let id = modelID + "-fp32"
+        guard fs.fileExists(atPath: parent.path) else { return nil }
         try checkRoot()
         let lease = try Lease(parent, exclusive: true)
         defer { lease.release() }
-        try requireOwned(parent, by: item)
+        try requireOwned(parent, id: id)
         try cleanInterrupted(parent)
-        let current = active(item)
-        guard fs.fileExists(atPath: current.path) else { return }
-        try requireManagedTree(current, by: item)
+        let current = parent.appendingPathComponent("active")
+        guard fs.fileExists(atPath: current.path) else { return nil }
+        try requireOwned(current, id: id)
+        if let expected, let actual = try? receipt(expected).download,
+           expected != actual, currentCatalog()?.catalog.models.contains(expected) != true {
+            throw MiaiError.catalogChanged
+        }
+        if needsPreservation(current, id: id) {
+            let saved = preservedLocation(in: parent)
+            try Task.checkCancellation()
+            try renameDirectory(current, saved, swap: false)
+            return saved
+        }
         let work = try newTransaction(in: parent)
         defer { try? fs.removeItem(at: work) }
+        try Task.checkCancellation()
         try renameDirectory(current, work.appendingPathComponent("retired"), swap: false)
+        return nil
     }
 
     private func mark(_ folder: URL, by item: MiaiDownload) throws {
@@ -315,8 +412,15 @@ public final class MiaiModelStore: Sendable {
 
     private func newTransaction(in parent: URL) throws -> URL {
         let work = parent.appendingPathComponent(".miai-job-" + UUID().uuidString)
-        try fs.createDirectory(at: work, withIntermediateDirectories: false)
-        return work
+        try fs.createDirectory(at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        do {
+            try Data(work.lastPathComponent.utf8).write(to: work.appendingPathComponent(".miai"),
+                                                       options: .withoutOverwriting)
+            return work
+        } catch {
+            _ = rmdir(work.path)
+            throw error
+        }
     }
 
     private func cleanInterrupted(_ parent: URL) throws {
@@ -324,12 +428,44 @@ public final class MiaiModelStore: Sendable {
             let name = url.lastPathComponent
             guard name.hasPrefix(".miai-job-"),
                   UUID(uuidString: String(name.dropFirst(".miai-job-".count))) != nil else { continue }
-            try requireDirectory(url)
-            let files = try fs.contentsOfDirectory(atPath: url.path)
-            guard Set(files).isSubset(of: ["download.aar", "candidate", "retired"])
-            else { throw MiaiError.unsafeDirectory }
-            try fs.removeItem(at: url)
+            // A matching name alone never authorizes deletion. Ignore foreign
+            // siblings so they cannot block repair or removal of the active model.
+            guard (try? requireOwned(url, id: name)) != nil else { continue }
+            if try containsForeignFiles(url, parent: parent) {
+                try renameDirectory(url, preservedLocation(in: parent), swap: false)
+            } else {
+                try fs.removeItem(at: url)
+            }
         }
+    }
+
+    private func containsForeignFiles(_ work: URL, parent: URL) throws -> Bool {
+        for child in try fs.contentsOfDirectory(at: work, includingPropertiesForKeys: nil) {
+            let type = try child.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey])
+            guard type.isSymbolicLink == false else { return true }
+            switch child.lastPathComponent {
+            case ".miai", "download.aar":
+                guard type.isRegularFile == true else { return true }
+            case "retired":
+                if needsPreservation(child, id: parent.lastPathComponent) { return true }
+            case "candidate":
+                guard type.isDirectory == true else { return true }
+                let names = try fs.contentsOfDirectory(atPath: child.path)
+                if names.contains("receipt.json") {
+                    if needsPreservation(child, id: parent.lastPathComponent) { return true }
+                } else {
+                    let eligible = [".miai", "NOTICE.txt", "MODEL-LICENSE.txt", "Model.mlpackage", "Network.mlmodelc"]
+                    guard Set(names).isSubset(of: eligible) else { return true }
+                    // Only a partially extracted archive has a known file layout.
+                    // Keep an unreceipted compiled tree if interrupted before inventory.
+                    if names.contains("Network.mlmodelc") { return true }
+                    let paths = try Receipt.inventory(child).keys
+                    if !Set(paths).isSubset(of: MiaiDownload.packageFiles.union([".miai"])) { return true }
+                }
+            default: return true
+            }
+        }
+        return false
     }
 
     private func renameDirectory(_ from: URL, _ to: URL, swap: Bool) throws {
@@ -347,7 +483,11 @@ struct Receipt: Codable, Sendable {
         var files: [String: String] = [:]
         let fs = FileManager.default
         func visit(_ current: URL, _ prefix: String) throws {
-            for url in try fs.contentsOfDirectory(at: current, includingPropertiesForKeys: nil) {
+            let children = try fs.contentsOfDirectory(at: current, includingPropertiesForKeys: nil)
+            // Empty subdirectories also carry ownership information. A repair
+            // must not silently discard an untracked folder in the compiled tree.
+            if children.isEmpty && !prefix.isEmpty { files[prefix] = "directory" }
+            for url in children {
                 let name = prefix + url.lastPathComponent
                 if name == "receipt.json" { continue }
                 let meta = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey, .isRegularFileKey])
@@ -369,7 +509,7 @@ struct Receipt: Codable, Sendable {
 }
 
 /// Directory locks also coordinate separate stores and CLI processes.
-private struct Lease {
+struct Lease {
     let fd: Int32
 
     init(_ directory: URL, exclusive: Bool) throws {

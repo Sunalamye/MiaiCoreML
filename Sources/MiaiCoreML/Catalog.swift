@@ -15,6 +15,10 @@ public enum MiaiVariant: String, Codable, CaseIterable, Sendable {
 }
 
 public struct MiaiDownload: Codable, Equatable, Identifiable, Sendable {
+    static func validID(_ value: String) -> Bool {
+        value.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_-]{0,47}\z"#, options: .regularExpression) != nil
+    }
+
     /// A stable family identifier. Multiple families may use the same tensor layout.
     public let modelID: String
     public let contract: Int
@@ -33,7 +37,7 @@ public struct MiaiDownload: Codable, Equatable, Identifiable, Sendable {
 }
 
 public enum MiaiStatus: Equatable, Sendable {
-    case notInstalled
+    case notInstalled, busy
     case installed(version: String)
     case updateAvailable(installed: String, available: String)
     case damaged

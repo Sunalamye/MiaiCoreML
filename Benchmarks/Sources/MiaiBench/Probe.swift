@@ -68,12 +68,12 @@ struct Probe {
     static func main() async throws {
         let args = CommandLine.arguments
         guard args.count == 8, let variant = MiaiVariant(rawValue: args[2]),
-              let precision = MiaiPrecision(rawValue: args[3]), precision != .automatic,
+              args[3] == "fp32",
               let hardware = MiaiHardware(rawValue: args[4]),
               ["trace", "measure", "review"].contains(args[7]) else { throw MiaiError.invalidFrame }
         let root = URL(fileURLWithPath: args[1])
         let store = try MiaiModelStore(directory: root)
-        let preference = MiaiPreferences(precision: precision, hardware: hardware)
+        let preference = MiaiPreferences(hardware: hardware)
         let model = try store.open(variant, preferences: preference, allowFallback: false)
         let input = URL(fileURLWithPath: args[5])
         let target = URL(fileURLWithPath: args[6])

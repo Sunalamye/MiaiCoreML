@@ -1,41 +1,39 @@
 # MiaiCoreML
 
-用 Swift 和 Core ML 在本機複盤立直麻將。支援三麻、四麻與四麻 H，提供 SwiftUI 模型管理頁、完整 MJAI 牌譜分析，以及可獨立使用的推論介面。
+在 Apple 裝置上用 Swift 分析立直麻將。三麻、四麻和四麻 H 共用一套本機推論介面，支援逐筆對局事件與整份牌譜複盤。
 
-[Swift 套件 v0.1.0](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.1.0) · [模型下載](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [M1 Max 實測](reports/benchmarks.md) · [發布模型](docs/CATALOG.md)
+[Swift 套件 v0.1.1](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.1.1) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks.md) · [驗收](docs/VALIDATION.md)
 
-**安裝套件不會下載模型。** App 開啟模型管理頁時，先顯示本機資料，再背景更新已簽署的清單。使用者按「下載模型」才會取得所選的一份檔案。已安裝的模型可離線複盤。
+## 按需下載
 
-## 選擇模型
+安裝套件或啟動 App 都不會下載權重。開啟管理頁時，先顯示本機資料，再向 GitHub 檢查已簽署的模型清單。**點「下載模型」才會取得選中的那一份。** 驗證檔案、編譯和試算成功後才可選用。已安裝的模型可離線使用。
 
-| 牌桌 | 模型 ID | 計分設定 | FP32 | 混合 FP16 |
-| --- | --- | --- | ---: | ---: |
-| 三麻 | `3p` | A、B、C | 46.4 MB | 43.6 MB |
-| 四麻 | `4p` | A、B、C | 47.1 MB | 44.3 MB |
-| 四麻 H | `4p-H` | H | 47.1 MB | 44.3 MB |
+| 牌桌 | 模型 ID | 支援的計分設定 | 2613 下載大小 |
+| --- | --- | --- | ---: |
+| 三麻 | `3p` | A、B、C | 46.4 MB |
+| 四麻 | `4p` | A、B、C | 47.1 MB |
+| 四麻 H | `4p-H` | H | 47.1 MB |
 
-上表是 2613 下載檔的十進位大小。安裝時還需要暫存與編譯空間。A、B、C 共用同一桌型的權重，H 有獨立權重。
+每款模型只有一份 FP32 權重。上表採十進位，裝置還需暫存和編譯空間。硬體預設自動，可選 CPU 或 CPU 與 GPU。設定保存在本機，下一次載入時生效。切換硬體不需要重新下載。
 
-**精度**預設自動。只有一份時使用已安裝的版本，兩份都有或尚未下載時優先選 FP32。可手動選 FP32 或混合 FP16，切換設定不會觸發下載。
+[Naki](https://github.com/Sunalamye/Naki) 的整合入口在「設定 → AI → 本機模型」。可分別選擇四麻與三麻模型，也可保留內建的 Mortal 和 AkagiSanma。
 
-**硬體**預設 `.all`。也能選 `.cpuOnly`、`.cpuAndGPU` 或 `.cpuAndNeuralEngine`。設定會保留到下次載入。Core ML 決定實際使用哪些運算單元。FP32 ML Program 不能使用 ANE，混合精度的效能則依裝置和模型而異。
+## Swift Package Manager
 
-## 在 App 接入
-
-支援 macOS 14 以上、iOS 17 以上。Swift Package Manager 沒有外部執行期套件依賴。
+支援 macOS 14、iOS 17 以上。使用 Swift 5.9 以上，無外部執行期套件相依。
 
 ```swift
-.package(url: "https://github.com/Sunalamye/MiaiCoreML.git", from: "0.1.0")
+.package(url: "https://github.com/Sunalamye/MiaiCoreML.git", exact: "0.1.1")
 ```
 
-| Product | 使用情境 |
+| 產品 | 用途 |
 | --- | --- |
-| `MiaiCoreML` | 驗簽、模型管理、推論及每局獨立的歷史狀態 |
-| `MiaiDownloads` | SwiftUI 設定頁，含繁中、英文、日文介面 |
-| `MiaiReplay` | 離線讀取完整 MJAI JSONL，輸出每個決策點的建議、機率和動作 |
+| `MiaiCoreML` | 清單驗簽、安裝、硬體選擇、Core ML 推論與每局歷史 |
+| `MiaiDownloads` | SwiftUI 模型管理頁，支援繁中、簡中、英文、日文、韓文 |
+| `MiaiReplay` | MJAI 事件、觀測編碼、合法動作、逐步分析和完整複盤 |
 | `miai` | macOS 命令列工具 |
 
-在 App 建立一份 `MiaiModelStore`，將同一份 store 交給設定頁和複盤流程。建立失敗或首次離線時，App 可保留既有功能，暫時停用 Miai 選項。
+把同一份 `MiaiModelStore` 交給設定和分析流程。下例讓 App 在模型驗證後保存選擇，移除時清除對應的選擇。
 
 ```swift
 import MiaiCoreML
@@ -44,40 +42,44 @@ import SwiftUI
 
 struct ModelSettings: View {
     let store: MiaiModelStore
+    @AppStorage("analysis.3p") private var three = ""
+    @AppStorage("analysis.4p") private var four = ""
 
     var body: some View {
-        MiaiModelSettings(store: store)
+        MiaiModelSettings(store: store, onUse: { model in
+            if model.variant == .threePlayer { three = model.modelID }
+            else { four = model.modelID }
+        }, onRemove: { id in
+            if three == id { three = "" }
+            if four == id { four = "" }
+        })
     }
 }
 ```
 
-若已有自己的設定頁，先用 `store.downloads` 顯示本機可用的項目，再於背景執行 `try await store.refreshCatalog()`。更新失敗時保留原清單。將使用者選到的 `MiaiDownload` 交給安裝方法，按下取消時取消外層 Task。
-
-```swift
-import MiaiCoreML
-
-func downloadTapped(_ selected: MiaiDownload, store: MiaiModelStore) async throws {
-    try await store.install(selected) { progress in
-        // 由主執行緒更新介面。回呼可能在背景執行緒上執行。
-        print(progress)
-    }
-}
-```
-
-推論和雜湊檢查會佔用運算時間。請在背景執行複盤，並處理尚未安裝、檔案損壞及格式不合等錯誤。以下函式不會連線或下載。
+在背景載入模型。事件請依序送入同一個分析器，每次傳入一行 MJAI JSON，從 `start_game` 開始。完整牌譜也可直接交給 `review`。
 
 ```swift
 import Foundation
 import MiaiCoreML
 import MiaiReplay
 
-func reviewCompletedGame(_ data: Data, store: MiaiModelStore) throws -> MiaiReview {
-    let model = try store.open(.fourPlayer)
-    return try MiaiReplay.review(data, model: model, profile: .a, topK: 3)
+func review(_ data: Data, modelID: String, store: MiaiModelStore) throws -> MiaiReview {
+    let model = try store.open(modelID: modelID)
+    return try MiaiReplay.review(data, model: model)
+}
+
+func analyze(_ events: [Data], seat: Int, model: MiaiModel) throws {
+    let stream = try MiaiAnalyzer(model: model, seat: seat)
+    for json in events {
+        if let decision = try stream.consume(json)?.decision {
+            print(decision.line, decision.options)
+        }
+    }
 }
 ```
 
-新模型可以有不同的 ID。自訂介面請從 `store.downloads` 取得 `modelID`、`variant`、`precision` 和 `byteCount`，透過 `store.status(item)` 區分可下載、已安裝、更新或損壞。呼叫 `store.open(modelID:)` 載入指定系列。詳見[介面與狀態](docs/INTEGRATION.md)。
+自訂介面請從 `store.downloads` 讀取模型 ID，讓相容的新模型可直接透過[簽署清單](docs/CATALOG.md)提供。推論、複盤和檢查本機狀態都不會發出網路請求。
 
 ## 命令列
 
@@ -86,24 +88,26 @@ swift build -c release
 MIAI="$(swift build -c release --show-bin-path)/miai"
 "$MIAI" refresh
 "$MIAI" list
-"$MIAI" install 4p --precision fp32
+"$MIAI" install 4p
 "$MIAI" review 4p completed.mjai.jsonl A --hardware cpuOnly
-"$MIAI" preferences --precision automatic --hardware all
-"$MIAI" remove 4p --precision fp32
+"$MIAI" preferences --hardware all
 ```
 
-`refresh` 只更新清單。`list`、`review`、`preferences` 和 `remove` 只操作本機。預設存放在使用者的 Application Support 底下，可用 `MIAI_MODELS_DIR` 指定這個工具的專用資料夾。手動下載時，將 `catalog.json`、`v1.sig` 與所選的 `.aar` 放在同一目錄，再以 `miai refresh /path/to/files` 和 `miai install 4p /path/to/files --precision fp32` 匯入。
+- `refresh` 只更新清單。`install` 在尚無清單時會先取得清單。`list`、`review`、`preferences`、`remove` 只操作本機。
+- 舊牌譜缺少 `start_game.id` 時，加入 `--viewer 0` 等明確座位。從 0 起算，不能覆寫原有座位。東風局加入 `--east-only`。
+- 手動匯入時將 `catalog.json`、`v1.sig` 和一個 `.aar` 放在同一目錄，執行 `miai refresh /path/to/files` 和 `miai install 4p /path/to/files`。匯入與線上下載共用驗簽和完整性檢查。
+- 預設儲存在 Application Support 的 `MiaiCoreML` 目錄。命令列可用 `MIAI_MODELS_DIR` 指定專用目錄。需要移除四麻模型時執行 `miai remove 4p`。
 
-## 測量與適用範圍
+## 驗證範圍
 
-M1 Max 的兩份回歸牌譜共產生 1,291 步推論。每組設定在 202 個多選決策點的首選都與 Mikiri 原生版一致。這些結果只涵蓋測過的牌譜和硬體。速度、峰值記憶體、動作機率和危險度的差異請見[完整數據](reports/benchmarks.md)。
+兩份回歸牌譜經三款模型共產生 1,300 步推論，其中 202 次有多個合法動作。M1 Max 上三種硬體設定的首選均與原生 Mikiri 一致。這組樣本只驗證轉換結果，不能推論其他裝置效能或模型勝率。
 
-- [模型清單、更新與簽署流程](docs/CATALOG.md)
-- [轉換內容與署名](docs/CONVERSION.md)
-- [重現轉換、測試與效能量測](docs/VALIDATION.md)
+- [延遲、記憶體、實際運算單元、機率及危險度誤差](reports/benchmarks.md)
+- [清單與安裝規則](docs/CATALOG.md) · [狀態與故障處理](docs/INTEGRATION.md)
+- [重現轉換、對拍及異變測試](docs/VALIDATION.md) · [轉換說明](docs/CONVERSION.md)
 
 ## 來源與授權
 
-**[Miai Mahjong by nanomena](https://riichi.miai.moe/)**。原始模型來自 [Mikiri v2613](https://github.com/nanomena/mikiri/releases/tag/v2613)。模型經 Core ML 格式和精度轉換，沒有訓練或蒸餾。所有衍生權重沿用 [Miai Model License 1.0](licenses/MODEL-LICENSE.txt)，每份下載檔都含授權與修改說明。選用的牌譜投影程式改編自 [Mikiri，MIT 授權](licenses/Mikiri-MIT.txt)。
+**[Miai Mahjong by nanomena](https://riichi.miai.moe/)**。原始權重來自 [Mikiri v2613](https://github.com/nanomena/mikiri/releases/tag/v2613)。社群將原始張量與運算圖轉為 Core ML，沒有重新訓練或蒸餾。權重適用 [Miai Model License 1.0](licenses/MODEL-LICENSE.txt)，每份下載檔都含授權和修改聲明。牌譜投影程式改編自 [Mikiri，MIT 授權](licenses/Mikiri-MIT.txt)。
 
-這是獨立的轉換與整合專案。請尊重原作者的公平遊戲要求，僅用於賽後複盤與研究，避免在與他人的對局中即時使用。
+作者在[發布說明](https://github.com/nanomena/mikiri/releases/tag/v2613)中建議避免於線上真人對局使用即時輔助。這是公平遊戲建議。使用者應自行確認並遵守所使用服務的規範。

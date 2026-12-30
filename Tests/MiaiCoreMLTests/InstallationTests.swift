@@ -58,34 +58,38 @@ final class InstallationTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: notes), Data([1, 2, 3]))
     }
 
-    func testAutomaticReusesOneCopyThenPrefersReferenceAndRemovesIndependently() async throws {
+    func testReusesOneCopyForEveryDeviceAndRemovesIndependently() async throws {
         let fixtures = try fixtureDirectory()
         let c = TestCatalog()
         defer { c.clean() }
         let store = try MiaiModelStore(directory: c.directory)
         let catalog = try await store.refreshCatalog(from: fixtures)
-        XCTAssertEqual(catalog.models.count, 6)
-        XCTAssertEqual(try store.resolve(.threePlayer).precision, .fp32)
-        let mixed = try await store.install(.threePlayer, precision: .mixed, from: fixtures)
-        XCTAssertEqual(try store.resolve(.threePlayer).precision, .mixed)
+        XCTAssertEqual(catalog.models.count, 3)
+        XCTAssertEqual(catalog.revision, 2)
+        XCTAssertEqual(catalog.minSDK, MiaiCatalog.sdkVersion)
+        XCTAssertEqual(Set(catalog.models.map(\.variant)), Set(MiaiVariant.allCases))
+        let item = try await store.install(.threePlayer, from: fixtures)
         let absent = c.directory.appendingPathComponent("absent")
-        let cached = try await store.install(.threePlayer, from: absent)
-        XCTAssertEqual(cached, mixed)
-        XCTAssertEqual(try store.open(.threePlayer).descriptor, mixed)
-        XCTAssertThrowsError(try store.open(.threePlayer, preferences: .init(precision: .fp32))) {
-            XCTAssertEqual($0 as? MiaiError, .notInstalled)
+        let receipt = c.directory.appendingPathComponent(item.id + "/active/receipt.json")
+        let bytes = try Data(contentsOf: receipt)
+        for hardware in MiaiHardware.allCases {
+            try store.savePreferences(.init(hardware: hardware))
+            let cached = try await store.install(.threePlayer, from: absent)
+            XCTAssertEqual(cached, item)
+            let opened = try store.open(.threePlayer)
+            XCTAssertEqual(opened.descriptor, item)
+            XCTAssertEqual(opened.requestedHardware, hardware)
+            let loaded = try XCTUnwrap(Mirror(reflecting: opened).descendant("model") as? MLModel)
+            XCTAssertEqual(loaded.configuration.computeUnits, opened.configuredHardware.computeUnits)
+            XCTAssertEqual(try Data(contentsOf: receipt), bytes)
         }
-        let precise = try await store.install(.threePlayer, precision: .fp32, from: fixtures)
-        XCTAssertEqual(try store.resolve(.threePlayer), precise)
-        try store.savePreferences(.init(precision: .mixed, hardware: .cpuOnly))
-        XCTAssertEqual(try store.open(.threePlayer).descriptor.precision, .mixed)
-        XCTAssertEqual(try store.open(.threePlayer).configuredHardware, .cpuOnly)
-        try store.remove(mixed)
+        let sibling = try await store.install(.fourPlayer, from: fixtures)
+        XCTAssertNil(try store.remove(item))
         XCTAssertThrowsError(try store.open(.threePlayer))
-        XCTAssertEqual(store.status(precise), .installed(version: "2613"))
-        XCTAssertEqual(try store.preferences().precision, .mixed)
-        try store.remove(precise)
-        XCTAssertEqual(store.status(precise), .notInstalled)
+        XCTAssertEqual(store.status(sibling), .installed(version: "2613"))
+        XCTAssertEqual(try store.preferences().hardware, .cpuAndGPU)
+        XCTAssertEqual(store.status(item), .notInstalled)
+        XCTAssertEqual(try store.open(.fourPlayer).descriptor, sibling)
     }
 
     func testVerifiedReceiptSurvivesCacheLossAndCorruptionDoesNotMutateSibling() async throws {
@@ -94,25 +98,83 @@ final class InstallationTests: XCTestCase {
         defer { c.clean() }
         let store = try MiaiModelStore(directory: c.directory)
         try await store.refreshCatalog(from: fixtures)
-        let fp = try await store.install(.threePlayer, precision: .fp32, from: fixtures)
-        let mixed = try await store.install(.threePlayer, precision: .mixed, from: fixtures)
+        let fp = try await store.install(.threePlayer, from: fixtures)
+        let sibling = try await store.install(.fourPlayer, from: fixtures)
         try Data([0, 1]).write(to: store.cacheURL, options: .atomic)
         let fresh = try MiaiModelStore(directory: c.directory)
-        XCTAssertEqual(fresh.cachedCatalog?.revision, 1)
+        XCTAssertEqual(fresh.cachedCatalog?.revision, 2)
         XCTAssertEqual(try fresh.open(.threePlayer).descriptor, fp)
         let active = c.directory.appendingPathComponent(fp.id + "/active")
         let notice = active.appendingPathComponent("NOTICE.txt")
         try Data([9]).write(to: notice)
-        XCTAssertThrowsError(try fresh.open(.threePlayer, preferences: .init(precision: .fp32))) {
+        XCTAssertEqual(fresh.status(fp), .damaged)
+        XCTAssertThrowsError(try fresh.open(.threePlayer)) {
             XCTAssertEqual($0 as? MiaiError, .damaged)
         }
-        XCTAssertEqual(try fresh.open(.threePlayer).descriptor, mixed)
+        XCTAssertEqual(try fresh.open(.fourPlayer).descriptor, sibling)
         try await fresh.install(fp, from: fixtures)
         XCTAssertEqual(try fresh.open(.threePlayer).descriptor, fp)
-        try Data([7]).write(to: active.appendingPathComponent("not-a-model"))
-        XCTAssertThrowsError(try fresh.remove(fp)) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
-        await expectFailure(.unsafeDirectory) { try await fresh.install(fp, from: fixtures) }
-        XCTAssertEqual(try Data(contentsOf: active.appendingPathComponent("not-a-model")), Data([7]))
+        try Data([7]).write(to: active.appendingPathComponent("personal"))
+        XCTAssertEqual(fresh.status(fp), .damaged)
+        try await fresh.install(fp, from: fixtures)
+        let parent = active.deletingLastPathComponent()
+        let files = try FileManager.default.contentsOfDirectory(atPath: parent.path)
+        let backup = try XCTUnwrap(files.first { $0.hasPrefix("Preserved-") })
+        XCTAssertEqual(try Data(contentsOf: parent.appendingPathComponent(backup + "/personal")), Data([7]))
+        XCTAssertEqual(fresh.status(fp), .installed(version: fp.version))
+        try Data([8]).write(to: active.appendingPathComponent("Network.mlmodelc/notes"))
+        XCTAssertEqual(fresh.status(fp), .damaged)
+        let removed = try XCTUnwrap(fresh.remove(fp))
+        XCTAssertEqual(try Data(contentsOf: removed.appendingPathComponent("Network.mlmodelc/notes")), Data([8]))
+        XCTAssertEqual(fresh.status(fp), .notInstalled)
+        XCTAssertEqual(fresh.status(sibling), .installed(version: sibling.version))
+    }
+
+    func testDelistedOrUpdatedAndUnreadableReceiptCanBeRemovedSafely() async throws {
+        let fixtures = try fixtureDirectory()
+        let c = TestCatalog()
+        defer { c.clean() }
+        let store = try c.store
+        let assets = try JSONDecoder().decode(MiaiCatalog.self,
+            from: Data(contentsOf: fixtures.appendingPathComponent("catalog.json")))
+        let item = try XCTUnwrap(assets.models.first { $0.modelID == "3p" })
+        let fs = FileManager.default
+        _ = try store.accept(c.signed([item]))
+        try await store.install(item, from: fixtures)
+        _ = try store.accept(c.signed([c.item(version: "2614")], 2))
+        XCTAssertEqual(store.status(item), .installed(version: "2613"))
+        XCTAssertNil(try store.remove(item))
+        XCTAssertEqual(store.status(item), .notInstalled)
+        let another = try XCTUnwrap(assets.models.first { $0.modelID == "4p" })
+        _ = try store.accept(c.signed([another], 3))
+        try await store.install(another, from: fixtures)
+        _ = try store.accept(c.signed([c.item("future")], 4))
+        XCTAssertEqual(try store.open(.fourPlayer).descriptor, another)
+        let current = c.directory.appendingPathComponent(another.id + "/active")
+        try fs.removeItem(at: current.appendingPathComponent("receipt.json"))
+        XCTAssertEqual(store.unlistedModelIDs, ["4p"])
+        XCTAssertThrowsError(try store.removeLocal(modelID: "../4p"))
+        let retained = try XCTUnwrap(store.removeLocal(modelID: "4p"))
+        XCTAssertTrue(fs.fileExists(atPath: retained.appendingPathComponent("Network.mlmodelc").path))
+        XCTAssertTrue(store.unlistedModelIDs.isEmpty)
+        XCTAssertEqual(store.cachedCatalog?.revision, 4)
+    }
+
+    func testRetiringOlderInstalledVersionFromNewListing() async throws {
+        let fixtures = try fixtureDirectory()
+        let c = TestCatalog()
+        defer { c.clean() }
+        let store = try c.store
+        let assets = try JSONDecoder().decode(MiaiCatalog.self,
+            from: Data(contentsOf: fixtures.appendingPathComponent("catalog.json")))
+        let old = try XCTUnwrap(assets.models.first { $0.modelID == "3p" })
+        _ = try store.accept(c.signed([old]))
+        try await store.install(old, from: fixtures)
+        let future = c.item(version: "2614")
+        _ = try store.accept(c.signed([future], 2))
+        XCTAssertEqual(store.status(future), .updateAvailable(installed: "2613", available: "2614"))
+        XCTAssertNil(try store.remove(future))
+        XCTAssertEqual(store.status(future), .notInstalled)
     }
 
     func testChangedCatalogDuringCompileCannotActivateStaleSelection() async throws {

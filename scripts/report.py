@@ -88,7 +88,7 @@ def markdown(info, native, records):
                       f'| 原生 | Accelerate | CPU | 基準 | — | — | {baseline["meanMs"]:.2f} | '
                       f'{baseline["p95Ms"]:.2f} | {baseline["peakMiB"]:.1f} |'])
         for row in group:
-            p = "FP32" if row["precision"] == "fp32" else "混合 FP16"
+            p = "FP32"
             devices = " + ".join(row["trace"]["observed"])
             lines.append(f'| {p} | {row["hardware"]} | {devices} | {row["matching"]}/{row["decisions"]} | '
                          f'{row["errors"]["policy"]["maxAbs"]*100:.4f} | '
@@ -96,7 +96,7 @@ def markdown(info, native, records):
                          f'{row["p95Ms"]:.2f} | {row["peakMiB"]:.1f} |')
     lines.extend(["", "## 範圍", "",
                   "使用兩份去識別化的回歸牌譜。四麻 A 與 H 共用同一份四人牌譜，三麻用另一份。"
-                  "保留錄製時的事件順序，將三麻拔北標記轉為 kita。歷史資料缺少的起手摸牌事件沒有補造。"
+                  "保留錄製時的事件順序，將三麻拔北標記轉為 kita。舊牌譜缺少別家莊家首摸時，先加入一筆未知牌的摸牌，再處理原事件。三麻補 5 筆，四麻兩個版本各補 2 筆。"
                   "這項比對用於檢查轉換的一致性，無法推估其他牌譜的錯誤率、牌力或勝率。",
                   "", "重現步驟見[驗收指南](../docs/VALIDATION.md)。"])
     return "\n".join(lines) + "\n"

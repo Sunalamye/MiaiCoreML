@@ -3,7 +3,7 @@
 import argparse
 import math
 from pathlib import Path
-import tempfile
+from release_io import staged_directory
 
 import coremltools as ct
 from coremltools.converters.mil.mil import Builder as mb, types
@@ -180,22 +180,15 @@ def build_program(spec, tensors):
     return step
 
 
-def convert(folder, destination, variant, precision):
+def convert(folder, destination, variant):
+    precision = "fp32"
     spec, tensors, digest = load(folder, variant)
     package = destination / (MODELS[variant] + ".mlpackage")
     if package.exists() or package.is_symlink():
         raise FileExistsError(package)
     print(f"Converting {spec['release']} {precision}, {len(tensors)} tensors", flush=True)
-    # Limit propagation of half-precision error through time. Actor temporal
-    # attention, FFNs, readouts, softmax and all state arithmetic stay FP32.
-    def mixed_projection(op):
-        return op.op_type == "linear" and (
-            op.name.startswith("outcome_blocks_") or "_spatial_" in op.name)
-
-    policy = (ct.transform.FP16ComputePrecision(op_selector=mixed_projection)
-              if precision == "mixed" else ct.precision.FLOAT32)
     model = ct.convert(build_program(spec, tensors), source="milinternal", convert_to="mlprogram",
-                       minimum_deployment_target=TARGET, compute_precision=policy,
+                       minimum_deployment_target=TARGET, compute_precision=ct.precision.FLOAT32,
                        skip_model_load=True)
     model.author = "Miai Mahjong by nanomena — https://riichi.miai.moe/"
     model.license = "Miai Model License 1.0"
@@ -216,16 +209,7 @@ if __name__ == "__main__":
     parser.add_argument("weights", type=Path)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--variant", choices=MODELS)
-    parser.add_argument("--precision", choices=["fp32", "mixed"], default="fp32")
     args = parser.parse_args()
-    if args.destination.exists() or args.destination.is_symlink():
-        parser.error("destination must be a new directory")
-    args.destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=args.destination.parent) as scratch:
-        staging = Path(scratch) / "models"
-        staging.mkdir()
+    with staged_directory(args.destination) as staging:
         for key in ([args.variant] if args.variant else MODELS):
-            convert(args.weights, staging, key, args.precision)
-        if args.destination.exists() or args.destination.is_symlink():
-            raise FileExistsError(args.destination)
-        staging.rename(args.destination)
+            convert(args.weights, staging, key)

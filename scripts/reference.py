@@ -15,6 +15,27 @@ from checkpoints import MODELS, RELEASE, verify
 FIXTURES = {3: "replay-sanma-20261009-164439.mjai.jsonl", 4: "replay-20260803-020304.mjai.jsonl"}
 
 
+def chronological(events):
+    """Old seat-limited exports omit the concealed dealer draw. Keep source line numbers."""
+    hand = None
+    seat = events[0]["id"]
+    for line, event in enumerate(events, 1):
+        kind = event["type"]
+        if kind == "start_kyoku":
+            hand = event
+        elif hand is not None and kind != "dora":
+            dealer = hand["oya"]
+            if kind == "tsumo":
+                if event["actor"] != dealer:
+                    raise ValueError("Opening draw by a non-dealer")
+            elif kind in {"dahai", "reach", "ankan", "kita", "nukidora", "hora"}:
+                if event["actor"] != dealer or dealer == seat:
+                    raise ValueError("Cannot reconstruct a missing private draw")
+                yield line, {"type": "tsumo", "actor": dealer, "pai": "?"}
+            hand = None
+        yield line, event
+
+
 def render(library, weights, fixtures, destination, variant):
     players = int(variant[0])
     path = weights / f"riichi-{variant}-2613.safetensors"
@@ -33,7 +54,7 @@ def render(library, weights, fixtures, destination, variant):
     pos = 0
     with (destination/f"{variant}.in").open("xb") as inputs, \
             (destination/f"{variant}.out").open("xb") as outputs:
-        for line, event in enumerate(events, start=1):
+        for line, event in chronological(events):
             if event["type"] in ("start_game", "start_kyoku"):
                 ring.reset()
                 pos = 0

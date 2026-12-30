@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 from checkpoints import RELEASE
+from release_io import staged_directory
 
 
 def generate(repository, output):
@@ -37,7 +38,11 @@ def generate(repository, output):
                         ", ".join(map(str, row)) + "};")
     code.extend(['    throw std::invalid_argument("Invalid Miai profile");', '}', '}'])
     files["riichi/bots.cpp"] = "\n".join(code)
-    output.mkdir(parents=True, exist_ok=False)
+    with staged_directory(output) as staging:
+        write_sources(files, staging)
+
+
+def write_sources(files, output):
     for path, data in files.items():
         # Do not collide with an application that independently links Mikiri.
         data = data.replace("mikiri::", "miai_projection::").replace("namespace mikiri", "namespace miai_projection")

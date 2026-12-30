@@ -14,31 +14,31 @@
       "decisions": 154,
       "fixture": "replay-sanma-20261009-164439.mjai.jsonl",
       "fixtureSHA256": "5b4f32f76625d0ed32221b2babb4b3f04570450bbdf93b036e8bb8319a6abef4",
-      "frames": 847,
-      "maxHandFrames": 111,
-      "meanMs": 10.4978,
-      "p95Ms": 13.3361,
-      "peakMiB": 69.47
+      "frames": 852,
+      "maxHandFrames": 112,
+      "meanMs": 10.6315,
+      "p95Ms": 13.5413,
+      "peakMiB": 69.77
     },
     "4p": {
       "decisions": 24,
       "fixture": "replay-20260803-020304.mjai.jsonl",
       "fixtureSHA256": "ef7f4150eaa76435febe59a046c6e37b43bfea0eef7f98b826aa8c74996126f3",
-      "frames": 222,
-      "maxHandFrames": 149,
-      "meanMs": 14.9434,
-      "p95Ms": 19.7933,
-      "peakMiB": 72.34
+      "frames": 224,
+      "maxHandFrames": 150,
+      "meanMs": 15.0253,
+      "p95Ms": 19.7696,
+      "peakMiB": 72.39
     },
     "4p-H": {
       "decisions": 24,
       "fixture": "replay-20260803-020304.mjai.jsonl",
       "fixtureSHA256": "ef7f4150eaa76435febe59a046c6e37b43bfea0eef7f98b826aa8c74996126f3",
-      "frames": 222,
-      "maxHandFrames": 149,
-      "meanMs": 14.9475,
-      "p95Ms": 19.7112,
-      "peakMiB": 72.33
+      "frames": 224,
+      "maxHandFrames": 150,
+      "meanMs": 15.1754,
+      "p95Ms": 20.0374,
+      "peakMiB": 72.47
     }
   },
   "results": [
@@ -47,35 +47,35 @@
       "errors": {
         "danger": {
           "maxAbs": 0.0003211498260498047,
-          "meanAbs": 4.3983967985827895e-07
+          "meanAbs": 5.335449865939446e-07
         },
         "endings": {
-          "maxAbs": 0.00023040175437927246,
-          "meanAbs": 9.391241107435424e-09
+          "maxAbs": 0.0003362596035003662,
+          "meanAbs": 9.241348033089739e-09
         },
         "logits": {
-          "maxAbs": 0.0074062347412109375,
-          "meanAbs": 1.4953065753271806e-06
+          "maxAbs": 0.008012771606445312,
+          "meanAbs": 1.6204730569628703e-06
         },
         "policy": {
-          "maxAbs": 0.0005292892456054688,
-          "meanAbs": 2.341855299087091e-08
+          "maxAbs": 0.0007351338863372803,
+          "meanAbs": 3.5983251487247665e-08
         },
         "temperature": {
-          "maxAbs": 2.162996679544449e-06,
-          "meanAbs": 1.8899299043814576e-07
+          "maxAbs": 1.2759119272232056e-06,
+          "meanAbs": 1.496061908973145e-07
         },
         "values": {
-          "maxAbs": 0.00014510750770568848,
-          "meanAbs": 8.321045471117015e-07
+          "maxAbs": 8.657574653625488e-05,
+          "meanAbs": 5.574898925652543e-07
         }
       },
       "hardware": "all",
       "matching": 154,
-      "meanMs": 9.1199,
+      "meanMs": 9.3908,
       "mismatchLines": [],
-      "p95Ms": 9.5335,
-      "peakMiB": 279.3,
+      "p95Ms": 10.238,
+      "peakMiB": 301.94,
       "plan": {
         "GPU": 1452
       },
@@ -96,43 +96,43 @@
       "decisions": 154,
       "errors": {
         "danger": {
-          "maxAbs": 0.0001518726348876953,
-          "meanAbs": 4.564823648378149e-07
+          "maxAbs": 0.0002568364143371582,
+          "meanAbs": 5.029015321178468e-07
         },
         "endings": {
-          "maxAbs": 0.0001481771469116211,
-          "meanAbs": 9.873048972008364e-09
+          "maxAbs": 0.0003103315830230713,
+          "meanAbs": 9.622764227658882e-09
         },
         "logits": {
-          "maxAbs": 0.00757598876953125,
-          "meanAbs": 1.611937197432642e-06
+          "maxAbs": 0.007126808166503906,
+          "meanAbs": 1.7627696361128168e-06
         },
         "policy": {
-          "maxAbs": 0.0010219812393188477,
-          "meanAbs": 3.1715265284350904e-08
+          "maxAbs": 0.0007583498954772949,
+          "meanAbs": 3.823269266329004e-08
         },
         "temperature": {
           "maxAbs": 2.16066837310791e-06,
-          "meanAbs": 2.0275164589092328e-07
+          "meanAbs": 1.763499466518701e-07
         },
         "values": {
-          "maxAbs": 0.00014334917068481445,
-          "meanAbs": 8.419973846414178e-07
+          "maxAbs": 8.505582809448242e-05,
+          "meanAbs": 5.888607920919804e-07
         }
       },
       "hardware": "cpuOnly",
       "matching": 154,
-      "meanMs": 6.6012,
+      "meanMs": 6.6772,
       "mismatchLines": [],
-      "p95Ms": 6.8257,
-      "peakMiB": 128.44,
+      "p95Ms": 7.0877,
+      "peakMiB": 128.49,
       "plan": {
         "CPU": 1452
       },
       "precision": "fp32",
       "trace": {
         "aneEvaluations": 0,
-        "cpuBNNSSamples": 373,
+        "cpuBNNSSamples": 387,
         "metalCompleted": 0,
         "mpsEncodes": 0,
         "neuralPeakBytes": 0,
@@ -147,35 +147,35 @@
       "errors": {
         "danger": {
           "maxAbs": 0.0003211498260498047,
-          "meanAbs": 4.3983967985827895e-07
+          "meanAbs": 5.335449865939446e-07
         },
         "endings": {
-          "maxAbs": 0.00023040175437927246,
-          "meanAbs": 9.391241107435424e-09
+          "maxAbs": 0.0003362596035003662,
+          "meanAbs": 9.241348033089739e-09
         },
         "logits": {
-          "maxAbs": 0.0074062347412109375,
-          "meanAbs": 1.4953065753271806e-06
+          "maxAbs": 0.008012771606445312,
+          "meanAbs": 1.6204730569628703e-06
         },
         "policy": {
-          "maxAbs": 0.0005292892456054688,
-          "meanAbs": 2.341855299087091e-08
+          "maxAbs": 0.0007351338863372803,
+          "meanAbs": 3.5983251487247665e-08
         },
         "temperature": {
-          "maxAbs": 2.162996679544449e-06,
-          "meanAbs": 1.8899299043814576e-07
+          "maxAbs": 1.2759119272232056e-06,
+          "meanAbs": 1.496061908973145e-07
         },
         "values": {
-          "maxAbs": 0.00014510750770568848,
-          "meanAbs": 8.321045471117015e-07
+          "maxAbs": 8.657574653625488e-05,
+          "meanAbs": 5.574898925652543e-07
         }
       },
       "hardware": "cpuAndGPU",
       "matching": 154,
-      "meanMs": 9.3004,
+      "meanMs": 9.3593,
       "mismatchLines": [],
-      "p95Ms": 10.4666,
-      "peakMiB": 301.34,
+      "p95Ms": 10.2274,
+      "peakMiB": 267.52,
       "plan": {
         "GPU": 1452
       },
@@ -193,291 +193,39 @@
       "variant": "3p"
     },
     {
-      "decisions": 154,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0001518726348876953,
-          "meanAbs": 4.564823648378149e-07
-        },
-        "endings": {
-          "maxAbs": 0.0001481771469116211,
-          "meanAbs": 9.873048972008364e-09
-        },
-        "logits": {
-          "maxAbs": 0.00757598876953125,
-          "meanAbs": 1.611937197432642e-06
-        },
-        "policy": {
-          "maxAbs": 0.0010219812393188477,
-          "meanAbs": 3.1715265284350904e-08
-        },
-        "temperature": {
-          "maxAbs": 2.16066837310791e-06,
-          "meanAbs": 2.0275164589092328e-07
-        },
-        "values": {
-          "maxAbs": 0.00014334917068481445,
-          "meanAbs": 8.419973846414178e-07
-        }
-      },
-      "hardware": "cpuAndNeuralEngine",
-      "matching": 154,
-      "meanMs": 6.7238,
-      "mismatchLines": [],
-      "p95Ms": 7.0198,
-      "peakMiB": 141.08,
-      "plan": {
-        "CPU": 1452
-      },
-      "precision": "fp32",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 381,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "CPU"
-        ]
-      },
-      "variant": "3p"
-    },
-    {
-      "decisions": 154,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0006531476974487305,
-          "meanAbs": 1.8325556161871079e-06
-        },
-        "endings": {
-          "maxAbs": 0.0003629326820373535,
-          "meanAbs": 4.38465609538592e-08
-        },
-        "logits": {
-          "maxAbs": 0.025574684143066406,
-          "meanAbs": 5.592414682816346e-06
-        },
-        "policy": {
-          "maxAbs": 0.0017368197441101074,
-          "meanAbs": 9.302934958687322e-08
-        },
-        "temperature": {
-          "maxAbs": 6.095971912145615e-06,
-          "meanAbs": 8.440449632651479e-07
-        },
-        "values": {
-          "maxAbs": 0.00123634934425354,
-          "meanAbs": 1.3607831880531749e-05
-        }
-      },
-      "hardware": "all",
-      "matching": 154,
-      "meanMs": 9.2697,
-      "mismatchLines": [],
-      "p95Ms": 10.1403,
-      "peakMiB": 255.56,
-      "plan": {
-        "GPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 0,
-        "metalCompleted": 784,
-        "mpsEncodes": 56,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "GPU"
-        ]
-      },
-      "variant": "3p"
-    },
-    {
-      "decisions": 154,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0005638599395751953,
-          "meanAbs": 1.8380633734267488e-06
-        },
-        "endings": {
-          "maxAbs": 0.0005814433097839355,
-          "meanAbs": 4.4559389613026553e-08
-        },
-        "logits": {
-          "maxAbs": 0.011521339416503906,
-          "meanAbs": 5.6065474141018225e-06
-        },
-        "policy": {
-          "maxAbs": 0.0014520883560180664,
-          "meanAbs": 1.0383948696874253e-07
-        },
-        "temperature": {
-          "maxAbs": 6.951391696929932e-06,
-          "meanAbs": 8.756679415685227e-07
-        },
-        "values": {
-          "maxAbs": 0.0013366937637329102,
-          "meanAbs": 1.280443612016924e-05
-        }
-      },
-      "hardware": "cpuOnly",
-      "matching": 154,
-      "meanMs": 6.2816,
-      "mismatchLines": [],
-      "p95Ms": 6.5694,
-      "peakMiB": 130.03,
-      "plan": {
-        "CPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 357,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "CPU"
-        ]
-      },
-      "variant": "3p"
-    },
-    {
-      "decisions": 154,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0006531476974487305,
-          "meanAbs": 1.8325556161871079e-06
-        },
-        "endings": {
-          "maxAbs": 0.0003629326820373535,
-          "meanAbs": 4.38465609538592e-08
-        },
-        "logits": {
-          "maxAbs": 0.025574684143066406,
-          "meanAbs": 5.592414682816346e-06
-        },
-        "policy": {
-          "maxAbs": 0.0017368197441101074,
-          "meanAbs": 9.302934958687322e-08
-        },
-        "temperature": {
-          "maxAbs": 6.095971912145615e-06,
-          "meanAbs": 8.440449632651479e-07
-        },
-        "values": {
-          "maxAbs": 0.00123634934425354,
-          "meanAbs": 1.3607831880531749e-05
-        }
-      },
-      "hardware": "cpuAndGPU",
-      "matching": 154,
-      "meanMs": 9.2105,
-      "mismatchLines": [],
-      "p95Ms": 9.6138,
-      "peakMiB": 270.49,
-      "plan": {
-        "GPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 0,
-        "metalCompleted": 784,
-        "mpsEncodes": 56,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "GPU"
-        ]
-      },
-      "variant": "3p"
-    },
-    {
-      "decisions": 154,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0005799531936645508,
-          "meanAbs": 2.0879472364137707e-06
-        },
-        "endings": {
-          "maxAbs": 0.0008890032768249512,
-          "meanAbs": 5.2582370601564665e-08
-        },
-        "logits": {
-          "maxAbs": 0.02493143081665039,
-          "meanAbs": 6.739981206340909e-06
-        },
-        "policy": {
-          "maxAbs": 0.0018550753593444824,
-          "meanAbs": 1.0395061213928974e-07
-        },
-        "temperature": {
-          "maxAbs": 6.8461522459983826e-06,
-          "meanAbs": 1.070902964876527e-06
-        },
-        "values": {
-          "maxAbs": 0.0013464391231536865,
-          "meanAbs": 1.5486826871286526e-05
-        }
-      },
-      "hardware": "cpuAndNeuralEngine",
-      "matching": 154,
-      "meanMs": 14.479,
-      "mismatchLines": [],
-      "p95Ms": 15.9704,
-      "peakMiB": 149.38,
-      "plan": {
-        "ANE": 24,
-        "CPU": 1552
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 1344,
-        "cpuBNNSSamples": 374,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 14188544,
-        "observed": [
-          "CPU",
-          "ANE"
-        ]
-      },
-      "variant": "3p"
-    },
-    {
       "decisions": 24,
       "errors": {
         "danger": {
-          "maxAbs": 9.071826934814453e-05,
-          "meanAbs": 2.2952914707554403e-07
+          "maxAbs": 8.755922317504883e-05,
+          "meanAbs": 2.1560093848556946e-07
         },
         "endings": {
-          "maxAbs": 6.0439109802246094e-05,
-          "meanAbs": 4.046104401652625e-09
+          "maxAbs": 5.608797073364258e-05,
+          "meanAbs": 2.6027582931951487e-09
         },
         "logits": {
-          "maxAbs": 0.004293203353881836,
-          "meanAbs": 4.82132954426896e-07
+          "maxAbs": 0.00090789794921875,
+          "meanAbs": 2.914451260303296e-07
         },
         "policy": {
-          "maxAbs": 0.00032323598861694336,
-          "meanAbs": 9.834558841626235e-09
+          "maxAbs": 4.738569259643555e-05,
+          "meanAbs": 4.168075595988531e-09
         },
         "temperature": {
-          "maxAbs": 1.135747879743576e-06,
-          "meanAbs": 1.0559184325707925e-07
+          "maxAbs": 8.642673492431641e-07,
+          "meanAbs": 6.491505441122822e-08
         },
         "values": {
-          "maxAbs": 0.00023509562015533447,
-          "meanAbs": 1.3470276523994884e-06
+          "maxAbs": 5.526095628738403e-05,
+          "meanAbs": 4.5019319806849097e-07
         }
       },
       "hardware": "all",
       "matching": 24,
-      "meanMs": 10.5893,
+      "meanMs": 10.4948,
       "mismatchLines": [],
-      "p95Ms": 12.4454,
-      "peakMiB": 350.22,
+      "p95Ms": 11.2782,
+      "peakMiB": 283.27,
       "plan": {
         "GPU": 1452
       },
@@ -498,36 +246,36 @@
       "decisions": 24,
       "errors": {
         "danger": {
-          "maxAbs": 8.463859558105469e-05,
-          "meanAbs": 1.7392159091968207e-07
+          "maxAbs": 0.00010305643081665039,
+          "meanAbs": 2.2280235626955702e-07
         },
         "endings": {
-          "maxAbs": 6.109476089477539e-05,
-          "meanAbs": 3.7159705843518767e-09
+          "maxAbs": 6.37248158454895e-05,
+          "meanAbs": 2.690884883700378e-09
         },
         "logits": {
-          "maxAbs": 0.0013499259948730469,
-          "meanAbs": 4.602360057947627e-07
+          "maxAbs": 0.001369476318359375,
+          "meanAbs": 3.1977548025106526e-07
         },
         "policy": {
-          "maxAbs": 0.0003237128257751465,
-          "meanAbs": 1.1972064460924031e-08
+          "maxAbs": 3.802776336669922e-05,
+          "meanAbs": 2.926585484972831e-09
         },
         "temperature": {
-          "maxAbs": 8.719507604837418e-07,
-          "meanAbs": 1.0359442901906666e-07
+          "maxAbs": 1.2838281691074371e-06,
+          "meanAbs": 1.0810461909776287e-07
         },
         "values": {
-          "maxAbs": 0.00022748112678527832,
-          "meanAbs": 1.1088374022924892e-06
+          "maxAbs": 5.906820297241211e-05,
+          "meanAbs": 6.042100350515372e-07
         }
       },
       "hardware": "cpuOnly",
       "matching": 24,
-      "meanMs": 9.0754,
+      "meanMs": 9.1233,
       "mismatchLines": [],
-      "p95Ms": 9.4021,
-      "peakMiB": 135.45,
+      "p95Ms": 9.6297,
+      "peakMiB": 135.38,
       "plan": {
         "CPU": 1452
       },
@@ -548,36 +296,36 @@
       "decisions": 24,
       "errors": {
         "danger": {
-          "maxAbs": 9.071826934814453e-05,
-          "meanAbs": 2.2952914707554403e-07
+          "maxAbs": 8.755922317504883e-05,
+          "meanAbs": 2.1560093848556946e-07
         },
         "endings": {
-          "maxAbs": 6.0439109802246094e-05,
-          "meanAbs": 4.046104401652625e-09
+          "maxAbs": 5.608797073364258e-05,
+          "meanAbs": 2.6027582931951487e-09
         },
         "logits": {
-          "maxAbs": 0.004293203353881836,
-          "meanAbs": 4.82132954426896e-07
+          "maxAbs": 0.00090789794921875,
+          "meanAbs": 2.914451260303296e-07
         },
         "policy": {
-          "maxAbs": 0.00032323598861694336,
-          "meanAbs": 9.834558841626235e-09
+          "maxAbs": 4.738569259643555e-05,
+          "meanAbs": 4.168075595988531e-09
         },
         "temperature": {
-          "maxAbs": 1.135747879743576e-06,
-          "meanAbs": 1.0559184325707925e-07
+          "maxAbs": 8.642673492431641e-07,
+          "meanAbs": 6.491505441122822e-08
         },
         "values": {
-          "maxAbs": 0.00023509562015533447,
-          "meanAbs": 1.3470276523994884e-06
+          "maxAbs": 5.526095628738403e-05,
+          "meanAbs": 4.5019319806849097e-07
         }
       },
       "hardware": "cpuAndGPU",
       "matching": 24,
-      "meanMs": 10.6315,
+      "meanMs": 10.5375,
       "mismatchLines": [],
-      "p95Ms": 13.1777,
-      "peakMiB": 325.02,
+      "p95Ms": 11.8581,
+      "peakMiB": 296.49,
       "plan": {
         "GPU": 1452
       },
@@ -598,288 +346,36 @@
       "decisions": 24,
       "errors": {
         "danger": {
-          "maxAbs": 8.463859558105469e-05,
-          "meanAbs": 1.7392159091968207e-07
+          "maxAbs": 0.0001353621482849121,
+          "meanAbs": 2.610926604941538e-07
         },
         "endings": {
-          "maxAbs": 6.109476089477539e-05,
-          "meanAbs": 3.7159705843518767e-09
+          "maxAbs": 4.0024518966674805e-05,
+          "meanAbs": 2.9330513430939108e-09
         },
         "logits": {
-          "maxAbs": 0.0013499259948730469,
-          "meanAbs": 4.602360057947627e-07
+          "maxAbs": 0.0055389404296875,
+          "meanAbs": 4.884900206990958e-07
         },
         "policy": {
-          "maxAbs": 0.0003237128257751465,
-          "meanAbs": 1.1972064460924031e-08
+          "maxAbs": 0.00016649067401885986,
+          "meanAbs": 7.357583952568751e-09
         },
         "temperature": {
-          "maxAbs": 8.719507604837418e-07,
-          "meanAbs": 1.0359442901906666e-07
+          "maxAbs": 6.454065442085266e-07,
+          "meanAbs": 8.488833762904896e-08
         },
         "values": {
-          "maxAbs": 0.00022748112678527832,
-          "meanAbs": 1.1088374022924892e-06
-        }
-      },
-      "hardware": "cpuAndNeuralEngine",
-      "matching": 24,
-      "meanMs": 9.2358,
-      "mismatchLines": [],
-      "p95Ms": 9.631,
-      "peakMiB": 147.8,
-      "plan": {
-        "CPU": 1452
-      },
-      "precision": "fp32",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 504,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "CPU"
-        ]
-      },
-      "variant": "4p"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0005372166633605957,
-          "meanAbs": 8.592615986690709e-07
-        },
-        "endings": {
-          "maxAbs": 0.0003547072410583496,
-          "meanAbs": 1.8167296647974866e-08
-        },
-        "logits": {
-          "maxAbs": 0.008148670196533203,
-          "meanAbs": 1.9447646313262285e-06
-        },
-        "policy": {
-          "maxAbs": 0.0003802180290222168,
-          "meanAbs": 1.8988102790164224e-08
-        },
-        "temperature": {
-          "maxAbs": 2.83215194940567e-06,
-          "meanAbs": 6.193599269331038e-07
-        },
-        "values": {
-          "maxAbs": 0.0006921291351318359,
-          "meanAbs": 1.2360040767902666e-05
+          "maxAbs": 5.786120891571045e-05,
+          "meanAbs": 8.275532576104019e-07
         }
       },
       "hardware": "all",
       "matching": 24,
-      "meanMs": 11.393,
+      "meanMs": 10.3787,
       "mismatchLines": [],
-      "p95Ms": 14.2414,
-      "peakMiB": 283.41,
-      "plan": {
-        "GPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "GPU"
-        ]
-      },
-      "variant": "4p"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.002783656120300293,
-          "meanAbs": 6.324268851916414e-06
-        },
-        "endings": {
-          "maxAbs": 0.0019064396619796753,
-          "meanAbs": 2.001872842154987e-07
-        },
-        "logits": {
-          "maxAbs": 0.037322998046875,
-          "meanAbs": 1.6361366996482643e-05
-        },
-        "policy": {
-          "maxAbs": 0.0029021501541137695,
-          "meanAbs": 2.2196163035197471e-07
-        },
-        "temperature": {
-          "maxAbs": 3.6852434277534485e-05,
-          "meanAbs": 7.143064804777906e-06
-        },
-        "values": {
-          "maxAbs": 0.0029713213443756104,
-          "meanAbs": 9.36875667121145e-05
-        }
-      },
-      "hardware": "cpuOnly",
-      "matching": 24,
-      "meanMs": 9.3756,
-      "mismatchLines": [],
-      "p95Ms": 9.8484,
-      "peakMiB": 164.81,
-      "plan": {
-        "CPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 513,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "CPU"
-        ]
-      },
-      "variant": "4p"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0005372166633605957,
-          "meanAbs": 8.592615986690709e-07
-        },
-        "endings": {
-          "maxAbs": 0.0003547072410583496,
-          "meanAbs": 1.8167296647974866e-08
-        },
-        "logits": {
-          "maxAbs": 0.008148670196533203,
-          "meanAbs": 1.9447646313262285e-06
-        },
-        "policy": {
-          "maxAbs": 0.0003802180290222168,
-          "meanAbs": 1.8988102790164224e-08
-        },
-        "temperature": {
-          "maxAbs": 2.83215194940567e-06,
-          "meanAbs": 6.193599269331038e-07
-        },
-        "values": {
-          "maxAbs": 0.0006921291351318359,
-          "meanAbs": 1.2360040767902666e-05
-        }
-      },
-      "hardware": "cpuAndGPU",
-      "matching": 24,
-      "meanMs": 11.3133,
-      "mismatchLines": [],
-      "p95Ms": 13.9837,
-      "peakMiB": 281.86,
-      "plan": {
-        "GPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "GPU"
-        ]
-      },
-      "variant": "4p"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0023574233055114746,
-          "meanAbs": 5.284867697818576e-06
-        },
-        "endings": {
-          "maxAbs": 0.0018658339977264404,
-          "meanAbs": 1.5122251299386267e-07
-        },
-        "logits": {
-          "maxAbs": 0.027174949645996094,
-          "meanAbs": 1.0084175466423472e-05
-        },
-        "policy": {
-          "maxAbs": 0.001691669225692749,
-          "meanAbs": 1.3273127848210574e-07
-        },
-        "temperature": {
-          "maxAbs": 2.9842369258403778e-05,
-          "meanAbs": 5.3041872593599395e-06
-        },
-        "values": {
-          "maxAbs": 0.002997472882270813,
-          "meanAbs": 7.502418951052256e-05
-        }
-      },
-      "hardware": "cpuAndNeuralEngine",
-      "matching": 24,
-      "meanMs": 16.7484,
-      "mismatchLines": [],
-      "p95Ms": 18.0275,
-      "peakMiB": 164.27,
-      "plan": {
-        "ANE": 24,
-        "CPU": 1552
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 1344,
-        "cpuBNNSSamples": 522,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 14237696,
-        "observed": [
-          "CPU",
-          "ANE"
-        ]
-      },
-      "variant": "4p"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.0001099705696105957,
-          "meanAbs": 2.6463394472787645e-07
-        },
-        "endings": {
-          "maxAbs": 7.230043411254883e-05,
-          "meanAbs": 3.4070153061787623e-09
-        },
-        "logits": {
-          "maxAbs": 0.002437591552734375,
-          "meanAbs": 4.760681951669639e-07
-        },
-        "policy": {
-          "maxAbs": 0.00012725591659545898,
-          "meanAbs": 7.175496850918673e-09
-        },
-        "temperature": {
-          "maxAbs": 3.685709089040756e-07,
-          "meanAbs": 6.565378416698795e-08
-        },
-        "values": {
-          "maxAbs": 7.366389036178589e-05,
-          "meanAbs": 6.316275517007838e-07
-        }
-      },
-      "hardware": "all",
-      "matching": 24,
-      "meanMs": 10.4117,
-      "mismatchLines": [],
-      "p95Ms": 10.9826,
-      "peakMiB": 304.84,
+      "p95Ms": 10.9692,
+      "peakMiB": 286.42,
       "plan": {
         "GPU": 1452
       },
@@ -900,43 +396,43 @@
       "decisions": 24,
       "errors": {
         "danger": {
-          "maxAbs": 0.00011515617370605469,
-          "meanAbs": 1.974945934385117e-07
+          "maxAbs": 0.00015729665756225586,
+          "meanAbs": 2.3048931661238248e-07
         },
         "endings": {
-          "maxAbs": 6.464123725891113e-05,
-          "meanAbs": 2.9950417920857847e-09
+          "maxAbs": 5.486607551574707e-05,
+          "meanAbs": 3.5762445136647944e-09
         },
         "logits": {
-          "maxAbs": 0.0037796497344970703,
-          "meanAbs": 4.6644948423301313e-07
+          "maxAbs": 0.006320953369140625,
+          "meanAbs": 5.134054768516207e-07
         },
         "policy": {
-          "maxAbs": 0.000292360782623291,
-          "meanAbs": 9.641696075816482e-09
+          "maxAbs": 0.0001583099365234375,
+          "meanAbs": 6.831182123210986e-09
         },
         "temperature": {
-          "maxAbs": 3.3574178814888e-07,
-          "meanAbs": 5.3505425819674056e-08
+          "maxAbs": 4.6892091631889343e-07,
+          "meanAbs": 9.343914695948894e-08
         },
         "values": {
-          "maxAbs": 7.692724466323853e-05,
-          "meanAbs": 8.011257454860381e-07
+          "maxAbs": 0.0001125335693359375,
+          "meanAbs": 1.3498058825432352e-06
         }
       },
       "hardware": "cpuOnly",
       "matching": 24,
-      "meanMs": 9.0483,
+      "meanMs": 9.1637,
       "mismatchLines": [],
-      "p95Ms": 9.3765,
-      "peakMiB": 135.44,
+      "p95Ms": 9.7136,
+      "peakMiB": 135.36,
       "plan": {
         "CPU": 1452
       },
       "precision": "fp32",
       "trace": {
         "aneEvaluations": 0,
-        "cpuBNNSSamples": 521,
+        "cpuBNNSSamples": 533,
         "metalCompleted": 0,
         "mpsEncodes": 0,
         "neuralPeakBytes": 0,
@@ -950,36 +446,36 @@
       "decisions": 24,
       "errors": {
         "danger": {
-          "maxAbs": 0.0001099705696105957,
-          "meanAbs": 2.6463394472787645e-07
+          "maxAbs": 0.0001353621482849121,
+          "meanAbs": 2.610926604941538e-07
         },
         "endings": {
-          "maxAbs": 7.230043411254883e-05,
-          "meanAbs": 3.4070153061787623e-09
+          "maxAbs": 4.0024518966674805e-05,
+          "meanAbs": 2.9330513430939108e-09
         },
         "logits": {
-          "maxAbs": 0.002437591552734375,
-          "meanAbs": 4.760681951669639e-07
+          "maxAbs": 0.0055389404296875,
+          "meanAbs": 4.884900206990958e-07
         },
         "policy": {
-          "maxAbs": 0.00012725591659545898,
-          "meanAbs": 7.175496850918673e-09
+          "maxAbs": 0.00016649067401885986,
+          "meanAbs": 7.357583952568751e-09
         },
         "temperature": {
-          "maxAbs": 3.685709089040756e-07,
-          "meanAbs": 6.565378416698795e-08
+          "maxAbs": 6.454065442085266e-07,
+          "meanAbs": 8.488833762904896e-08
         },
         "values": {
-          "maxAbs": 7.366389036178589e-05,
-          "meanAbs": 6.316275517007838e-07
+          "maxAbs": 5.786120891571045e-05,
+          "meanAbs": 8.275532576104019e-07
         }
       },
       "hardware": "cpuAndGPU",
       "matching": 24,
-      "meanMs": 10.3382,
+      "meanMs": 10.4794,
       "mismatchLines": [],
-      "p95Ms": 10.7052,
-      "peakMiB": 343.61,
+      "p95Ms": 11.4815,
+      "peakMiB": 291.92,
       "plan": {
         "GPU": 1452
       },
@@ -992,258 +488,6 @@
         "neuralPeakBytes": 0,
         "observed": [
           "GPU"
-        ]
-      },
-      "variant": "4p-H"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.00011515617370605469,
-          "meanAbs": 1.974945934385117e-07
-        },
-        "endings": {
-          "maxAbs": 6.464123725891113e-05,
-          "meanAbs": 2.9950417920857847e-09
-        },
-        "logits": {
-          "maxAbs": 0.0037796497344970703,
-          "meanAbs": 4.6644948423301313e-07
-        },
-        "policy": {
-          "maxAbs": 0.000292360782623291,
-          "meanAbs": 9.641696075816482e-09
-        },
-        "temperature": {
-          "maxAbs": 3.3574178814888e-07,
-          "meanAbs": 5.3505425819674056e-08
-        },
-        "values": {
-          "maxAbs": 7.692724466323853e-05,
-          "meanAbs": 8.011257454860381e-07
-        }
-      },
-      "hardware": "cpuAndNeuralEngine",
-      "matching": 24,
-      "meanMs": 9.2162,
-      "mismatchLines": [],
-      "p95Ms": 9.6384,
-      "peakMiB": 147.83,
-      "plan": {
-        "CPU": 1452
-      },
-      "precision": "fp32",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 525,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "CPU"
-        ]
-      },
-      "variant": "4p-H"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.00031632184982299805,
-          "meanAbs": 9.394204706720607e-07
-        },
-        "endings": {
-          "maxAbs": 0.0005221590399742126,
-          "meanAbs": 1.8614313788481495e-08
-        },
-        "logits": {
-          "maxAbs": 0.0068302154541015625,
-          "meanAbs": 2.103652747192019e-06
-        },
-        "policy": {
-          "maxAbs": 0.0006947517395019531,
-          "meanAbs": 3.6887556195664806e-08
-        },
-        "temperature": {
-          "maxAbs": 3.0954834073781967e-06,
-          "meanAbs": 4.164561490855507e-07
-        },
-        "values": {
-          "maxAbs": 0.000687524676322937,
-          "meanAbs": 1.0281035388352022e-05
-        }
-      },
-      "hardware": "all",
-      "matching": 24,
-      "meanMs": 10.3748,
-      "mismatchLines": [],
-      "p95Ms": 12.0695,
-      "peakMiB": 314.63,
-      "plan": {
-        "GPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "GPU"
-        ]
-      },
-      "variant": "4p-H"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.003411412239074707,
-          "meanAbs": 7.292137297737993e-06
-        },
-        "endings": {
-          "maxAbs": 0.0027666985988616943,
-          "meanAbs": 1.9489956406269403e-07
-        },
-        "logits": {
-          "maxAbs": 0.048648834228515625,
-          "meanAbs": 1.761632080475301e-05
-        },
-        "policy": {
-          "maxAbs": 0.0025205016136169434,
-          "meanAbs": 1.9473267066025056e-07
-        },
-        "temperature": {
-          "maxAbs": 6.178580224514008e-05,
-          "meanAbs": 5.39608561928879e-06
-        },
-        "values": {
-          "maxAbs": 0.0031330808997154236,
-          "meanAbs": 9.191823693978707e-05
-        }
-      },
-      "hardware": "cpuOnly",
-      "matching": 24,
-      "meanMs": 9.2738,
-      "mismatchLines": [],
-      "p95Ms": 9.7171,
-      "peakMiB": 164.44,
-      "plan": {
-        "CPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 535,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "CPU"
-        ]
-      },
-      "variant": "4p-H"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.00031632184982299805,
-          "meanAbs": 9.394204706720607e-07
-        },
-        "endings": {
-          "maxAbs": 0.0005221590399742126,
-          "meanAbs": 1.8614313788481495e-08
-        },
-        "logits": {
-          "maxAbs": 0.0068302154541015625,
-          "meanAbs": 2.103652747192019e-06
-        },
-        "policy": {
-          "maxAbs": 0.0006947517395019531,
-          "meanAbs": 3.6887556195664806e-08
-        },
-        "temperature": {
-          "maxAbs": 3.0954834073781967e-06,
-          "meanAbs": 4.164561490855507e-07
-        },
-        "values": {
-          "maxAbs": 0.000687524676322937,
-          "meanAbs": 1.0281035388352022e-05
-        }
-      },
-      "hardware": "cpuAndGPU",
-      "matching": 24,
-      "meanMs": 10.5867,
-      "mismatchLines": [],
-      "p95Ms": 13.0253,
-      "peakMiB": 300.59,
-      "plan": {
-        "GPU": 1576
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 0,
-        "cpuBNNSSamples": 0,
-        "metalCompleted": 840,
-        "mpsEncodes": 56,
-        "neuralPeakBytes": 0,
-        "observed": [
-          "GPU"
-        ]
-      },
-      "variant": "4p-H"
-    },
-    {
-      "decisions": 24,
-      "errors": {
-        "danger": {
-          "maxAbs": 0.002090275287628174,
-          "meanAbs": 5.846134507298046e-06
-        },
-        "endings": {
-          "maxAbs": 0.004037320613861084,
-          "meanAbs": 1.4035564433989343e-07
-        },
-        "logits": {
-          "maxAbs": 0.027599096298217773,
-          "meanAbs": 9.722833298266447e-06
-        },
-        "policy": {
-          "maxAbs": 0.0016880035400390625,
-          "meanAbs": 1.1954501808304866e-07
-        },
-        "temperature": {
-          "maxAbs": 4.538241773843765e-05,
-          "meanAbs": 4.034106323898241e-06
-        },
-        "values": {
-          "maxAbs": 0.0020755454897880554,
-          "meanAbs": 7.02825708149325e-05
-        }
-      },
-      "hardware": "cpuAndNeuralEngine",
-      "matching": 24,
-      "meanMs": 16.4402,
-      "mismatchLines": [],
-      "p95Ms": 17.6389,
-      "peakMiB": 164.47,
-      "plan": {
-        "ANE": 24,
-        "CPU": 1552
-      },
-      "precision": "mixed",
-      "trace": {
-        "aneEvaluations": 1344,
-        "cpuBNNSSamples": 573,
-        "metalCompleted": 0,
-        "mpsEncodes": 0,
-        "neuralPeakBytes": 14237696,
-        "observed": [
-          "CPU",
-          "ANE"
         ]
       },
       "variant": "4p-H"

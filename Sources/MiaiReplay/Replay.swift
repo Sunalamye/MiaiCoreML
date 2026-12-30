@@ -29,67 +29,132 @@ public struct MiaiReview: Codable, Sendable {
     public let decisions: [MiaiDecision]
 }
 
-public enum MiaiReplay {
-    /// Evaluate a complete, single-viewer MJAI recording offline. Call off the main thread.
-    /// No event is sent to a game client or server. The callback also sees forced frames.
-    public static func review(
-        _ recording: Data, model: MiaiModel, profile: MiaiProfile? = nil,
-        eastOnly: Bool = false, topK: Int = 3,
-        onFrame: ((Int, MiaiPrediction) throws -> Void)? = nil
-    ) throws -> MiaiReview {
+/// One projected frame. Forced updates also affect the model's history.
+public struct MiaiFrame: Sendable {
+    public let prediction: MiaiPrediction
+    public let decision: MiaiDecision?
+}
+
+/// Feed exactly one ordered MJAI game, including start_game. Own this object on a single
+/// actor or serial queue. Create a fresh analyzer after cancellation, invalid data or
+/// a failed prediction. A partial projector/KV transition must never be resumed.
+public final class MiaiAnalyzer {
+    public let profile: MiaiProfile
+    public let eastOnly: Bool
+    public let seat: Int
+    public private(set) var hands = 0
+    public private(set) var frames = 0
+    private let session: MiaiSession
+    private let projector: OpaquePointer
+    private let topK: Int
+    private var reader: EventReader
+    private var failed = false
+    private var cells: [Int16]
+    private var mask: [UInt8]
+
+    public init(model: MiaiModel, seat: Int, profile: MiaiProfile? = nil,
+                eastOnly: Bool = false, topK: Int = 3) throws {
         let variant = model.variant
         let bot = profile ?? (variant == .fourPlayerH ? .h : .a)
         guard (variant == .fourPlayerH) == (bot == .h) else { throw ReplayError.incompatibleProfile }
         guard topK >= 1, topK <= variant.actions else { throw MiaiError.invalidFrame }
-        let recording = try Recording(data: recording, players: variant.players)
-        guard let projector = miai_create(Int32(variant.players), Int32(recording.seat),
-                                          eastOnly ? 1 : 0, bot.rawValue) else {
-            throw ReplayError.invalidRecording
-        }
-        defer { miai_destroy(projector) }
-        let session = try model.makeSession()
-        var decisions = [MiaiDecision]()
-        var frames = 0
-        var hands = 0
-        let count = variant.keys * variant.slots
-        var cells = [Int16](repeating: 0, count: count)
-        var mask = [UInt8](repeating: 0, count: variant.actions)
-        for event in recording.events {
-            try Task.checkCancellation()
-            if event.type == "start_kyoku" {
-                hands += 1
-                session.reset()
-            }
-            var choices: UnsafePointer<CChar>?
-            let emitted = miai_project(projector, event.json, &cells, count, &mask, variant.actions, &choices)
-            if emitted == 0 { continue }
-            guard emitted == 1, let choices else { throw ReplayError.invalidEvent(line: event.line) }
-            let result = try session.advance(cells: cells.map(Int32.init), legal: mask)
-            frames += 1
-            try onFrame?(event.line, result)
-            let options = try rank(Data(String(cString: choices).utf8), result, mask, topK)
-            if !options.isEmpty {
-                decisions.append(MiaiDecision(line: event.line, hand: hands,
-                                              legalCount: mask.filter { $0 == 1 }.count, options: options))
-            }
-        }
-        return MiaiReview(variant: variant, profile: bot, eastOnly: eastOnly, hands: hands,
-                          frames: frames, decisions: decisions)
+        guard (0..<variant.players).contains(seat) else { throw ReplayError.invalidRecording }
+        session = try model.makeSession()
+        guard let handle = miai_create(Int32(variant.players), Int32(seat), eastOnly ? 1 : 0, bot.rawValue)
+        else { throw ReplayError.invalidRecording }
+        projector = handle
+        self.seat = seat
+        self.topK = topK
+        self.eastOnly = eastOnly
+        self.profile = bot
+        reader = EventReader(players: variant.players, assignedSeat: seat)
+        cells = Array(repeating: 0, count: variant.keys * variant.slots)
+        mask = Array(repeating: 0, count: variant.actions)
     }
 
-    private static func rank(_ data: Data, _ result: MiaiPrediction, _ mask: [UInt8],
+    deinit { miai_destroy(projector) }
+
+    /// An optional observer also sees an inferred concealed dealer draw in old recordings.
+    /// The returned value only describes the submitted event.
+    public func consume(_ json: Data,
+                        onFrame: ((Int, MiaiPrediction) throws -> Void)? = nil) throws -> MiaiFrame? {
+        guard !failed else { throw ReplayError.invalidSession }
+        do {
+            try Task.checkCancellation()
+            var result: MiaiFrame?
+            for event in try reader.read(json) {
+                result = try project(event)
+                if let frame = result { try onFrame?(event.line, frame.prediction) }
+            }
+            return result
+        } catch {
+            failed = true
+            throw error
+        }
+    }
+
+    fileprivate func project(_ event: Recording.Event) throws -> MiaiFrame? {
+        try Task.checkCancellation()
+        if event.type == "start_kyoku" {
+            hands += 1
+            session.reset()
+        }
+        var choices: UnsafePointer<CChar>?
+        let emitted = miai_project(projector, event.json, &cells, cells.count, &mask, mask.count, &choices)
+        if emitted == 0 { return nil }
+        guard emitted == 1, let choices else { throw ReplayError.invalidEvent(line: event.line) }
+        let result = try session.advance(cells: cells.map(Int32.init), legal: mask)
+        try Task.checkCancellation()
+        let options = try Self.rank(Data(String(cString: choices).utf8), result.policy, mask, topK)
+        frames += 1
+        let decision = options.isEmpty ? nil : MiaiDecision(line: event.line, hand: hands,
+            legalCount: mask.filter { $0 == 1 }.count, options: options)
+        return MiaiFrame(prediction: result, decision: decision)
+    }
+
+    static func rank(_ data: Data, _ policy: [Float], _ mask: [UInt8],
                              _ count: Int) throws -> [MiaiOption] {
         guard let decision = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let actions = decision["actions"] as? [[Any]] else { throw MiaiError.invalidOutput }
         var options = [MiaiOption]()
         for pair in actions {
-            guard pair.count == 2, let id = pair[0] as? Int, mask.indices.contains(id), mask[id] == 1,
+            guard pair.count == 2, let id = pair[0] as? Int, mask.indices.contains(id), policy.indices.contains(id), mask[id] == 1,
                   let event = pair[1] as? [String: Any] else { throw MiaiError.invalidOutput }
             let object = try JSONSerialization.data(withJSONObject: event, options: [.sortedKeys])
-            options.append(MiaiOption(id: id, probability: result.policy[id],
+            options.append(MiaiOption(id: id, probability: policy[id],
                                       actionJSON: String(decoding: object, as: UTF8.self)))
         }
         options.sort { $0.probability == $1.probability ? $0.id < $1.id : $0.probability > $1.probability }
         return Array(options.prefix(count))
+    }
+}
+
+public enum MiaiReplay {
+    /// Preflight without loading weights or contacting the network. Validates the
+    /// event stream and identifies the seat used by both analysis entry points.
+    @discardableResult
+    public static func validate(_ recording: Data, players: Int, viewer: Int? = nil) throws -> Int {
+        guard players == 3 || players == 4 else { throw ReplayError.invalidRecording }
+        return try Recording(data: recording, players: players, viewer: viewer).seat
+    }
+
+    /// Validate a complete recording before any inference, then use the same projector
+    /// and history transitions as incremental analysis. Call off the main thread.
+    public static func review(
+        _ recording: Data, model: MiaiModel, profile: MiaiProfile? = nil,
+        eastOnly: Bool = false, topK: Int = 3, viewer: Int? = nil,
+        onFrame: ((Int, MiaiPrediction) throws -> Void)? = nil
+    ) throws -> MiaiReview {
+        let recording = try Recording(data: recording, players: model.variant.players, viewer: viewer)
+        let stream = try MiaiAnalyzer(model: model, seat: recording.seat, profile: profile,
+                                      eastOnly: eastOnly, topK: topK)
+        var decisions = [MiaiDecision]()
+        for event in recording.events {
+            guard let frame = try stream.project(event) else { continue }
+            try onFrame?(event.line, frame.prediction)
+            if let decision = frame.decision { decisions.append(decision) }
+        }
+        return MiaiReview(variant: model.variant, profile: stream.profile, eastOnly: eastOnly,
+                          hands: stream.hands, frames: stream.frames, decisions: decisions)
     }
 }

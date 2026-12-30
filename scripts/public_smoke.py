@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify a public GitHub release in a fresh store without credentials or global network changes."""
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -14,9 +15,12 @@ if not __debug__:
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("executable", type=Path)
 parser.add_argument("assets", type=Path)
-parser.add_argument("four_player_fixture", type=Path)
+parser.add_argument("fixtures", type=Path, help="Directory of Naki regression recordings")
 args = parser.parse_args()
 catalog = json.loads((args.assets/"catalog.json").read_bytes())
+assert catalog["revision"] == 2 and catalog["schema"] == 1 and catalog["minSDK"] == "0.1.1"
+assert [m["modelID"] for m in catalog["models"]] == ["3p", "4p", "4p-H"]
+assert all(m["precision"] == "fp32" for m in catalog["models"])
 repo = "https://github.com/Sunalamye/MiaiCoreML/releases/download/"
 sandbox = ["/usr/bin/sandbox-exec", "-p", '(version 1) (allow default) (deny network-outbound (remote ip "*:*"))']
 
@@ -43,6 +47,9 @@ def check(store):
     assert "revision " + str(catalog["revision"]) in out
     cache = store/"catalog-v1.cache"
     saved = sha(cache)
+    envelope = json.loads(cache.read_bytes())
+    assert base64.b64decode(envelope["payload"]) == (args.assets/"catalog.json").read_bytes()
+    assert envelope["signature"] == (args.assets/"v1.sig").read_text().strip()
     assert not list(store.rglob("*.mlmodelc"))
     assert command("list")[0].count("notInstalled") == len(catalog["models"])
     print("offline first launch, signed public metadata only", flush=True)
@@ -58,7 +65,7 @@ def check(store):
         host = urlparse(target).hostname
         assert code == "200" and int(count) >= 1 and host in (
             "release-assets.githubusercontent.com", "objects.githubusercontent.com")
-        selection = ["install", item["modelID"], "--precision", item["precision"]]
+        selection = ["install", item["modelID"]]
         _, phases = command(*selection)
         assert all(p in phases for p in ("downloading", "verifying", "compiling", "validating", "installed"))
         key = item["modelID"] + "-" + item["precision"]
@@ -73,11 +80,13 @@ def check(store):
         print(key, item["byteCount"], "bytes", host, "verified, compiled, predicted, reused offline", flush=True)
     command("refresh", offline=True, expect=1)
     assert sha(cache) == saved
-    for variant in ("4p", "4p-H"):
-        for precision in ("fp32", "mixed"):
-            review, _ = command("review", variant, args.four_player_fixture, "--hardware", "cpuOnly",
-                                "--precision", precision, offline=True)
-            assert json.loads(review)["frames"] > 0
+    for variant in ("3p", "4p", "4p-H"):
+        fixture = "replay-sanma-20261009-164439.mjai.jsonl" if variant == "3p" else "replay-20260803-020304.mjai.jsonl"
+        review, _ = command("review", variant, args.fixtures/fixture, "--hardware", "cpuOnly", offline=True)
+        result = json.loads(review)
+        assert result["frames"] == (852 if variant == "3p" else 224)
+        assert len(result["decisions"]) == (156 if variant == "3p" else 32)
+        print(variant, result["frames"], "offline frames", len(result["decisions"]), "decisions")
     assert not list(store.rglob(".miai-job-*"))
     print("offline refresh retained cache, offline reviews passed, no pending transactions")
 
