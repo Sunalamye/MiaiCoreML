@@ -1,0 +1,14 @@
+Miai Mahjong by nanomena
+https://riichi.miai.moe/
+Copyright (c) 2026 nanomena
+
+The six model files are modified derivatives of Miai 2613.
+Original release: https://github.com/nanomena/mikiri/releases/tag/v2613
+Weights are provided under Miai Model License 1.0 (MODEL-LICENSE.txt).
+Converted from BF16/F32 to Core ML programs with explicit history and
+separate prediction outputs. Each network is available with FP32 or mixed
+FP16/FP32 computation. No training or distillation was performed. See CONVERSION.md.
+No endorsement by the original authors is implied.
+
+The optional MJAI projection code is adapted from Mikiri v2613 under
+the MIT license. The source package includes licenses/Mikiri-MIT.txt.
