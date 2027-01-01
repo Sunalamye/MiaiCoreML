@@ -19,7 +19,7 @@ def identity(root, release=False):
     paths = (["Package.swift", "Sources", "Tests", "scripts", "Benchmarks", "licenses", "docs/CONVERSION.md"]
              if root == SDK else
              ["command", "Naki", "Naki-M", "Naki.xcodeproj", "NakiTests", "NakiUITests",
-              "Naki-MUITests", "scripts/miai_mutations.py"])
+              "Naki-MUITests", "scripts", ".claude/skills/release-manager", ".claude/skills/release-notes"])
     names = _git(root, "ls-files", "-co", "--exclude-standard", "-z", "--", *paths)
     files = {}
     for name in sorted(set(os.fsdecode(s) for s in names.split(b"\0") if s)):
@@ -65,7 +65,9 @@ def check_ran(baseline, probe, run):
             expected = {"test"+name for name in probe.test.split("|")}
         else:
             # swift test -filter Target.Class/testMethod prints "Target.Class testMethod".
-            expected = {case for case in available if re.search(probe.test, case.replace(" ", "/"))}
+            parts = [{case for case in available if re.search(part, case.replace(" ", "/"))}
+                     for part in probe.test.split("|")]
+            expected = set.union(*parts) if all(parts) else set()
         seen = set(run.get("cases", []))
         if not expected or not expected.issubset(available) or seen != expected:
             run["status"] = "not-run"
@@ -83,27 +85,50 @@ def host_case(suite, name):
 
 
 def classify_host(run, text):
-    """Read complete XCTest outcomes, including qualified suites used by the host."""
+    return classify_suite(run, text, host=True)
+
+
+def classify_suite(run, text, *, host):
+    """Require a complete, unique case inventory and at least one named XCTest assertion."""
     if run["code"] == 124:
         return "timeout"
-    if run["code"] < 0 or re.search(r"Fatal error:|crashed|unexpected signal|exited with signal", text, re.I):
+    if run["code"] < 0 or re.search(r"Fatal error:|crashed|unexpected signal|exited with signal|signal \d+ received", text, re.I):
         return "crash"
+    if re.search(r"QA_TIMEOUT\b|error: -\[.*(?:asynchronous wait failed|timed out waiting|time limit exceeded)", text, re.I):
+        return "timeout"
+    if "BUILD FAILED" in text or (not host and "Build complete!" not in text):
+        return "build-failed"
+
+    def name(module, suite, method):
+        if host and module == "NakiTests":
+            return host_case(suite, method)
+        return module + "." + suite + " " + method
+
+    token = r"-\[(\w+)\.(\w+) (test\w+)\]"
     def cases(phase):
-        return sorted(host_case(s, n) for s, n in re.findall(
-            r"Test Case '-\[NakiTests\.(\w+) (test\w+)\]' "+phase, text))
+        return sorted(name(*m) for m in re.findall(r"Test Case '" + token + "' " + phase, text))
     started, passed, failed = map(cases, ("started", "passed", "failed"))
     run["started"] = len(started)
     run["cases"] = started
-    if not started and ("BUILD FAILED" in text or "error:" in text):
+    if not started and "error:" in text:
         return "build-failed"
     if (not started or len(started) != len(set(started)) or sorted(passed + failed) != started
-            or cases("skipped") or "BUILD FAILED" in text):
+            or cases("skipped") or (host and any(not x.startswith("test") for x in started))):
         return "not-run"
-    if run["code"] == 0 and started == passed and "** TEST SUCCEEDED **" in text:
+    if host:
+        passed_end, failed_end = "** TEST SUCCEEDED **" in text, "** TEST FAILED **" in text
+    else:
+        passed_end = bool(re.search(r"Test Suite '.*' passed at ", text))
+        failed_end = bool(re.search(r"Test Suite '.*' failed at ", text))
+    entries = re.findall(r"error: " + token + r" : ([^\r\n]+)", text)
+    if run["code"] == 0 and started == passed and passed_end and not failed_end and not entries:
         return "survived"
-    assertions = {host_case(s, n) for s, n in re.findall(
-        r"error: -\[NakiTests\.(\w+) (test\w+)\] : (?:XCT|.*threw error|failed)", text)}
-    if (run["code"] == 65 and failed and "** TEST FAILED **" in text and assertions == set(failed)):
+    errors = {name(*case) for *case, _ in entries}
+    assertions = sorted({name(*case) for *case, reason in entries
+                         if re.match(r"(?:XCT(?:Assert\w*|Fail|Unwrap)\b|failed(?: - |$))", reason)})
+    if (run["code"] == (65 if host else 1) and failed and failed_end and not (host and passed_end)
+            and errors == set(failed) and assertions):
         run["failedCases"] = failed
+        run["assertionCases"] = assertions
         return "detected"
     return "error"

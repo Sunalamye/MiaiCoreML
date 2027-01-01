@@ -1,0 +1,30 @@
+{
+  "mk-6f2f33b3468f7c05": {
+    "file": "Sources/MiaiReplay/Recording.swift",
+    "mutant": "6f2f33b3468f7c0591f2aaf24f651d2b562398b358d692def9c27ee5fe904667",
+    "reason": "A valid first record must be start_game and assigns restoringPrefix=false. A restored meld, dora or draw in line one fails the round guard with invalidEvent at line one even if the prefix flag starts true. Other first lines do not consult this flag. Failed readers are discarded.",
+    "source": "592fad7e64f79decff57f70782011264402099c31166029253fcc2cef43ee9e4",
+    "test": "EventTests|ReplayTests.testNormalize|ReplayTests.testReject"
+  },
+  "mk-7cfc2aa6e96d49f6": {
+    "file": "Sources/MiaiDownloads/DownloadState.swift",
+    "mutant": "7cfc2aa6e96d49f62076c07fa516c48477a3c4c85730810eb7fc283207c1cef0",
+    "reason": "MiaiLibrary.init calls refresh synchronously without publishing self. Normal, malformed and unsafe preferences all set canRepairPreferences before any consumer can access the object. No getter or subscription observes the property during initialization.",
+    "source": "5c672d38080a3091da45e468df3e011f9c02872d2e5c14e073624612fd117165",
+    "test": "SettingsTests"
+  },
+  "mk-a537d1ffddd2f781": {
+    "file": "Sources/MiaiReplay/Recording.swift",
+    "mutant": "a537d1ffddd2f7817deac6a29b4435c202fec903a64a195211b420da98be46a9",
+    "reason": "activity is private and only read in end_kyoku after the round guard. Every transition into round=true sets activity=false first. An end before the first hand always fails the round guard, including the mutated reader.",
+    "source": "592fad7e64f79decff57f70782011264402099c31166029253fcc2cef43ee9e4",
+    "test": "EventTests|ReplayTests.testNormalize|ReplayTests.testReject"
+  },
+  "mk-c30a87e0bdb9a9d3": {
+    "file": "Sources/MiaiDownloads/DownloadState.swift",
+    "mutant": "c30a87e0bdb9a9d335b93407095f7b0da8670d31506396c4d06415900f32ddf3",
+    "reason": "MiaiLibrary.init calls refresh synchronously without publishing self. Both the success and catch paths assign settingsFailed before returning. Neither reads the initial value. The first asynchronous inspection is created only after both assignments.",
+    "source": "5c672d38080a3091da45e468df3e011f9c02872d2e5c14e073624612fd117165",
+    "test": "SettingsTests"
+  }
+}

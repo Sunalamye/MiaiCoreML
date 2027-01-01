@@ -10,7 +10,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from engine import ROOT, Mutation, classify_python, classify_xctest, digest
+from engine import ROOT, Mutation, classify_python, classify_xctest, digest, reviewed_equivalence
 from evidence import check_ran, classify_host, provenance
 
 sys.path.insert(0, str(ROOT/"scripts"))
@@ -43,7 +43,7 @@ def verify(group, folder, root, planned, mutations, rows):
     summary = read(folder/"summary.json")
     items = manifest["items"]
     require(manifest["full"] and len(items) == manifest["planned"] == summary["total"] > 0, "Partial run")
-    require(summary["counts"] == {"detected": len(items)}, "Unresolved mutations")
+    detected = equivalent = 0
     require(manifest["source"] == provenance(root, release=True), "Changed code commit")
     for key in ("items", "files", "source", "planned"):
         require(manifest[key] == planned[key], f"Stale {group} plan: {key}")
@@ -64,17 +64,28 @@ def verify(group, folder, root, planned, mutations, rows):
         changed = digest(m.apply(files[m.file].decode()).encode())
         require((m.file, changed) not in mutations, "Duplicate mutant "+m.id)
         mutations.add((m.file, changed))
-        run = evidence(group, folder/"runs"/m.id, "detected")
+        expected = read(folder/"runs"/(m.id+".json"))["status"]
+        require(expected in ("detected", "survived"), "Invalid status "+m.id)
+        run = evidence(group, folder/"runs"/m.id, expected)
         require(run["mutantSHA256"] == changed and run["test"] == m.test and run["id"] == m.id,
                 "Wrong mutant "+m.id)
         require(run["worker"] == i % manifest["workers"], "Wrong worker")
         check_ran(baselines[run["worker"]], m, run)
-        require(run["status"] == "detected", "Expected case did not run for "+m.id)
+        require(run["status"] == expected, "Expected case did not run for "+m.id)
+        if expected == "survived":
+            reason = reviewed_equivalence(m, manifest["files"][m.file], changed)
+            require(reason and run.get("equivalence") == reason, "Unresolved survivor "+m.id)
+            equivalent += 1
+        else:
+            require("equivalence" not in run, "Contradictory evidence "+m.id)
+            detected += 1
         if "assertion" in run:
             run["assertion"] = re.sub(r"/(?:private/|Users/|var/|tmp/)[^\s]*", "<temp>", run["assertion"])
         rows.append(dict(suite=group, **entry, **{k: v for k, v in run.items() if k not in entry}))
-    print(group, len(items), "unique edits with confirmed assertions and clean baselines")
-    return dict(name=group, count=len(items), areas=dict(Counter(m["area"] for m in items)),
+    require(summary.get("equivalent") == equivalent and summary["counts"] ==
+            {k: v for k, v in (("detected", detected), ("survived", equivalent)) if v}, "Unresolved mutations")
+    print(group, detected, "confirmed assertions,", equivalent, "reviewed equivalents")
+    return dict(name=group, count=len(items), detected=detected, equivalent=equivalent, areas=dict(Counter(m["area"] for m in items)),
                 inputs=manifest["files"], source=manifest["source"], workers=manifest["workers"],
                 elapsedSeconds=summary["elapsed"])
 
@@ -97,7 +108,9 @@ def main():
         for name in [*SUITES, *(["naki"] if app else [])]:
             summaries.append(verify(name, location/name, app if name == "naki" else ROOT,
                                     read(plan/name/"manifest.json"), mutations, rows))
-    head = dict(format=1, total=len(mutations), detected=len(mutations), survivors=0, exclusions=0, suites=summaries)
+    equivalent = sum(s["equivalent"] for s in summaries)
+    head = dict(format=2, total=len(mutations), detected=len(mutations) - equivalent,
+                equivalent=equivalent, survivors=equivalent, unresolved=0, exclusions=0, suites=summaries)
     report = "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":"), sort_keys=True)+"\n"
                      for row in [head]+rows).encode()
     require(b"/Users/" not in report and b"/private/var/" not in report, "Local paths in report")

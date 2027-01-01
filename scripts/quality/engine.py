@@ -1,6 +1,7 @@
 """One physical source edit per isolated test process. Never edits the working tree."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 import hashlib
 import json
@@ -13,13 +14,24 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 
-from evidence import check_ran, provenance
+from evidence import check_ran, classify_suite, provenance
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def reviewed_equivalence(probe, original, changed):
+    # Classifications are tied to both byte streams and the precise test selection.
+    # A different file, edit or selector always requires a new review.
+    doc = Path(__file__).with_name("equivalent.json")
+    item = json.loads(doc.read_bytes()).get(probe.id)
+    if (item and (item["file"], item["source"], item["mutant"], item["test"]) ==
+            (probe.file, original, changed, probe.test) and item["reason"].strip()):
+        return item["reason"]
+    return None
 
 
 def fingerprint(files):
@@ -56,21 +68,64 @@ def edit(path, area, name, before, after, test, occurrence=None):
                     start-text.rfind("\n", 0, start), before, after, test)
 
 
+_signal = None
+
+
+def check_cancelled():
+    if _signal:
+        raise SystemExit(128 + _signal)
+
+
+@contextmanager
+def interruption_guard():
+    """Workers own their process groups and unwind their own private directories."""
+    global _signal
+    previous = _signal
+    _signal = None
+
+    def cancel(number, _):
+        global _signal
+        _signal = number
+
+    old = {number: signal.signal(number, cancel) for number in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        yield
+        check_cancelled()
+    finally:
+        stopped = _signal
+        for number, handler in old.items():
+            signal.signal(number, handler)
+        _signal = previous
+        if stopped:
+            raise SystemExit(128 + stopped)
+
+
 def process(cmd, folder, output, timeout=150, env=None):
     # Core ML keys large compiled caches by path. Keep each run's disposable
     # cache out of the invoking account, including the subprocesses of SwiftPM.
     with TemporaryDirectory(prefix="miai-run-home-") as home:
-        isolated = dict(os.environ if env is None else env, CFFIXED_USER_HOME=home)
+        isolated = dict(os.environ if env is None else env, HOME=home, CFFIXED_USER_HOME=home, TMPDIR=home)
         return _process(cmd, folder, output, timeout, isolated)
 
 
 def _process(cmd, folder, output, timeout, env):
+    check_cancelled()
     start = time.monotonic()
-    with output.open("wb") as log:
+    with output.open("xb") as log:
         task = subprocess.Popen(cmd, cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT,
                                 start_new_session=True)
         try:
-            code = task.wait(timeout=timeout)
+            deadline = start + timeout
+            while True:
+                check_cancelled()
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise subprocess.TimeoutExpired(cmd, timeout)
+                try:
+                    code = task.wait(timeout=min(0.2, left))
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
         except BaseException as err:
             try:
                 os.killpg(task.pid, signal.SIGKILL)
@@ -92,37 +147,27 @@ def classify_python(run, text):
     run["startedCases"] = [name or "projector" for name in re.findall(r"^CHECK_STARTED(?: ([^\n]+))?$", text, re.M)]
     if not run["startedCases"]:
         return "not-run"
-    if re.search(r"subprocess.TimeoutExpired|Timed out waiting|Fatal Python error|AssertionError:.*[Cc]rash", text):
-        return "error"
-    if run["code"] == 0 and "CHECK_PASSED" in text:
-        return "survived"
+    if re.search(r"QA_TIMEOUT\b|subprocess.TimeoutExpired|Timed out waiting", text, re.I):
+        return "timeout"
+    if re.search(r"Fatal Python error|AssertionError:.*[Cc]rash|unexpected signal", text, re.I):
+        return "crash"
+    started = run["startedCases"]
+    if len(started) != len(set(started)):
+        return "not-run"
+    passed = re.findall(r"^CHECK_PASSED ([^\n]+)$", text, re.M)
+    if run["code"] == 0:
+        names = ["projector" if re.fullmatch(r"\d+ traces \d+ frames", case) else case.split()[0] for case in passed]
+        return "survived" if names == started else "not-run"
     assertions = re.findall(r"^AssertionError: (.+)$", text, re.M)
-    if run["code"] == 1 and assertions and text.rstrip().splitlines()[-1].startswith("AssertionError: "):
+    if (run["code"] == 1 and len(started) == 1 and not passed and assertions
+            and text.rstrip().splitlines()[-1].startswith("AssertionError: ")):
         run["assertion"] = assertions[-1][:200]
         return "detected"
     return "error"
 
 
 def classify_xctest(run, text):
-    if run["code"] == 124:
-        return "timeout"
-    if run["code"] < 0 or re.search(r"(?i)unexpected signal|fatal error:|crashed|exited with signal", text):
-        return "crash"
-    if "Build complete!" not in text:
-        return "build-failed"
-    started = set(re.findall(r"Test Case '-\[([^\]]+)\]' started", text))
-    passed = set(re.findall(r"Test Case '-\[([^\]]+)\]' passed", text))
-    failed = set(re.findall(r"Test Case '-\[([^\]]+)\]' failed", text))
-    run["started"] = len(started)
-    run["cases"] = sorted(started)
-    if not started or started != passed | failed or re.search(r"Test Case .* skipped", text):
-        return "not-run"
-    if run["code"] == 0 and started == passed:
-        return "survived"
-    if run["code"] == 1 and failed and re.search(r"error: -\[|XCTAssert|XCTFail|threw error", text):
-        run["failedCases"] = sorted(failed)
-        return "detected"
-    return "error"
+    return classify_suite(run, text, host=False)
 
 
 def arguments(description):
@@ -165,18 +210,21 @@ def execute(args, plan, prepare, check, baseline):
     begin = time.monotonic()
 
     def worker(index):
+        check_cancelled()
+        probes = chosen[index::args.workers]
+        if not probes:
+            return
         with TemporaryDirectory(prefix="miai-quality-") as directory:
             workspace = Path(directory)/ROOT.name
             workspace.mkdir()
             setup = prepare(workspace)
-            probes = chosen[index::args.workers]
-            if not probes:
-                return
+            check_cancelled()
             for source in {m.file for m in probes}:
                 assert digest((workspace/source).read_bytes()) == inputs[source]
             baseline(workspace, setup, out/f"before-{index}", probes)
             before = json.loads((out/f"before-{index}.json").read_text())
             for m in probes:
+                check_cancelled()
                 file = workspace/m.file
                 original = file.read_text()
                 assert digest(original.encode()) == inputs[m.file]
@@ -189,24 +237,30 @@ def execute(args, plan, prepare, check, baseline):
                 finally:
                     file.write_text(original)
                 assert file.read_text() == original
+                if run["status"] == "survived":
+                    proof = reviewed_equivalence(m, inputs[m.file], run["mutantSHA256"])
+                    if proof:
+                        run["equivalence"] = proof
                 (results/(m.id+".json")).write_text(json.dumps(run, indent=2, sort_keys=True))
                 print(m.id, run["status"], run["seconds"], flush=True)
+            check_cancelled()
             baseline(workspace, setup, out/f"after-{index}", probes)
             after = json.loads((out/f"after-{index}.json").read_text())
             for key in ("status", "code", "startedCases", "cases"):
                 if before.get(key) != after.get(key):
                     raise RuntimeError(f"Baseline drift on worker {index} for {key}")
 
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+    with interruption_guard(), ThreadPoolExecutor(max_workers=args.workers) as pool:
         list(pool.map(worker, range(args.workers)))
     if fingerprint(files) != inputs or provenance(ROOT, args.release) != source:
         raise RuntimeError("Sources changed during the run. Re-run against an immutable snapshot.")
     all_results = [json.loads((results/(m.id+".json")).read_text()) for m in chosen]
     counts = {k: sum(r["status"] == k for r in all_results) for k in {r["status"] for r in all_results}}
-    report = dict(counts=counts, total=len(chosen), elapsed=round(time.monotonic()-begin, 2))
+    equivalent = sum("equivalence" in r for r in all_results)
+    report = dict(counts=counts, equivalent=equivalent, total=len(chosen), elapsed=round(time.monotonic()-begin, 2))
     (out/"summary.json").write_text(json.dumps(report, indent=2))
     print(report, flush=True)
-    if counts.get("detected") != len(chosen):
+    if counts.get("detected", 0) + equivalent != len(chosen):
         raise SystemExit(2)
 
 

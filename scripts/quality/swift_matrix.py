@@ -2,6 +2,7 @@
 """Systematic predicate mutations and explicit state transitions in the Swift API."""
 from engine import ROOT, Mutation, arguments, edit, execute, swift_copy, swift_test, swift_baseline
 import re
+from mutantkit import supplement
 
 FLIP = {"==": "!=", "!=": "==", ">=": "<", "<=": ">", "<": ">=", ">": "<=",
         "&&": "||", "||": "&&", "!": ""}
@@ -55,8 +56,12 @@ def basic():
                          "ProtocolTests.testRedirect|CatalogTests.testUntrusted" if 46 <= n <= 53 else None)
     yield from operators(root+"Transfer.swift", "integrity", transfer_test)
     yield from operators(root+"Model.swift", "engine", lambda n: "EngineTests.testContract")
-    yield from operators("Sources/MiaiReplay/Recording.swift", "recording", lambda n:
-                         "ReplayTests.testNormalize|ReplayTests.testReject|EventTests.testBoundaries")
+    recording = "Sources/MiaiReplay/Recording.swift"
+    lines = (ROOT/recording).read_text().splitlines()
+    yield from operators(recording, "recording", lambda n:
+                         "EventTests.testReviewTemporary|EventTests.testRejectMisplaced|EventTests.testBoundariesStored"
+                         if re.search(r"temporary|TemporaryLength", lines[n - 1])
+                         else "ReplayTests.testNormalize|ReplayTests.testReject|EventTests.testBoundaries")
     yield from operators("Sources/MiaiReplay/Replay.swift", "replay", lambda n: "EventTests.testReview|EventTests.testBoundaries")
     yield from operators("Sources/MiaiDownloads/DownloadState.swift", "settings", lambda n: "SettingsTests")
 
@@ -248,7 +253,11 @@ def transitions():
             ("files", "ArchiveTests", "guard files.isEmpty, directories.isEmpty", "guard directories.isEmpty"),
             ("bytes", "ArchiveTests", "size == count, size > 0", "size == count, size >= 0"),
         ]),
-("Sources/MiaiReplay/Recording.swift", "record", [
+        ("Sources/MiaiReplay/Recording.swift", "record", [
+            ("temporary", "EventTests.testReviewTemporary", "return temporary", "return false"),
+            ("malformed", "EventTests.testRejectMisplaced", "guard let temporary = boolean(flag) else { throw invalid }",
+             "let temporary = boolean(flag) ?? true"),
+            ("missing", "EventTests.testRejectMisplaced", 'else if event["__nakiTemporaryLength"] != nil', "else if false"),
             ("viewer", boundaries, "event[\"id\"] == nil ? assignedSeat", 'event["id"] == nil ? 0'),
             ("assigned", boundaries, "assignedSeat == nil || assignedSeat == id", "true"),
             ("line", boundaries, "line += 1", "line += 2"),
@@ -256,7 +265,14 @@ def transitions():
             ("north-tile", boundaries, 'event["pai"] = "N"', 'event["pai"] = "S"'),
             ("mask", boundaries, 'event["pai"] = "?"', 'event["pai"] = "3p"'),
             ("hands", boundaries, 'event["tehais"] = privateHands', '_ = privateHands'),
-            ("dealer", boundaries, "firstDraw = dealer", "firstDraw = nil"),
+            ("dealer", boundaries, "firstDraw = restoring ? nil : dealer", "firstDraw = nil"),
+            ("restored-draw", boundaries, "firstDraw = restoring ? nil : dealer", "firstDraw = dealer"),
+            ("restored-line", boundaries, "pending.remove(i + 1)", "pending.remove(i)"),
+            ("restored-end", boundaries, "reader.finished, pending.isEmpty", "reader.finished"),
+            ("restored-mark", boundaries, "guard marked else", "guard marked || restoring else"),
+            ("restored-prefix", boundaries, "restoringPrefix = restoring", "restoringPrefix = true"),
+            ("restored-kind", boundaries, '"dora", "tsumo"].contains(kind)', '"dora", "tsumo", "dahai"].contains(kind)'),
+            ("restored-size", boundaries, "(1...13).contains(hands[id].count)", "(0...14).contains(hands[id].count)"),
             ("private", boundaries, "guard dealer != viewer,", "guard true,"),
             ("implicit", boundaries, 'type: "tsumo",\n                            json:', 'type: "dahai",\n                            json:'),
             ("turn", boundaries, "firstDraw = nil", "firstDraw = dealer"),
@@ -270,6 +286,8 @@ def transitions():
             ("partial", boundaries, "guard round, activity", "guard round"),
         ]),
         ("Sources/MiaiReplay/Replay.swift", "replay", [
+            ("host", boundaries, "viewer: viewer, restoredLines: restoredLines", "viewer: viewer, restoredLines: []"),
+            ("host-seat", boundaries, "viewer: viewer, restoredLines: restoredLines", "viewer: nil, restoredLines: restoredLines"),
             ("profile", review, "bot.rawValue)", 'MiaiProfile.a.rawValue)'),
             ("wind", review, "eastOnly ? 1 : 0", "0"),
             ("default-h", review, "variant == .fourPlayerH ? .h : .a", "variant == .fourPlayerH ? .a : .a"),
@@ -295,6 +313,17 @@ def transitions():
             ("identity", review, "model: model.descriptor.info", 'model: MiaiModelInfo(modelID: "a", displayName: "b", version: "other", players: 3, source: model.descriptor.info.source)'),
         ]),
         ("Sources/MiaiDownloads/DownloadState.swift", "settings", [
+            ("error-reason", "SettingsTests.testInvalidPreferences", "throw MiaiError.unreadablePreferences",
+             "throw MiaiError.notInstalled"),
+            ("repairable", "SettingsTests.testPreferenceRepair", "canRepairPreferences = error is DecodingError",
+             "canRepairPreferences = true"),
+            ("already-repaired", "SettingsTests.testInvalidPreferences", "guard canRepairPreferences else", "guard true else"),
+            ("recovered-value", "SettingsTests.testPreferenceRepair", "preferences = repaired.value", "preferences = .init()"),
+            ("recovered-file", "SettingsTests.testInvalidPreferences", "preserved = repaired.backup", "preserved = nil"),
+            ("recovered-state", "SettingsTests.testInvalidPreferences", "preserved = repaired.backup\n            settingsFailed = false",
+             "preserved = repaired.backup\n            settingsFailed = true"),
+            ("restored", "SettingsTests.testInvalidPreferences", "canRepairPreferences = false\n            problem = nil\n        } catch { problem",
+             "canRepairPreferences = true\n            problem = nil\n        } catch { problem"),
             ("cached", settings, "let latest = store.downloads", "let latest = [MiaiDownload]()"),
             ("listing", settings, "listed = Set(store.cachedCatalog?.models.map(\\.modelID) ?? [])", "listed = []"),
             ("load", settings, "preferences = try store.preferences()", "preferences = .init()"),
@@ -331,5 +360,6 @@ def transitions():
 
 if __name__ == "__main__":
     args = arguments(__doc__).parse_args()
-    execute(args, list(basic())+list(transitions()), swift_copy,
+    plan = supplement(ROOT, ROOT/"scripts/quality/mutantkit.json", [*basic(), *transitions()])
+    execute(args, list(plan), swift_copy,
             lambda folder, setup, log, m: swift_test(folder, setup, log, m.test), swift_baseline)

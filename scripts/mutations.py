@@ -2,12 +2,39 @@
 """Run the MiaiCoreML mutation suites and optionally the Naki host integration suite."""
 import argparse
 import os
+import signal
 from pathlib import Path
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {"projection": 3, "conversion": 2, "artifact": 2, "http": 2, "swift": 3}
+
+
+def run_suite(command, env):
+    # The child waits for its workers to restore files and remove their own
+    # process groups. Do not orphan an active matrix or continue to another one.
+    stopped = None
+    child = None
+
+    def interrupt(number, _):
+        nonlocal stopped
+        stopped = number
+        if child:
+            child.send_signal(number)
+
+    previous = {number: signal.signal(number, interrupt) for number in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        child = subprocess.Popen(command, env=env, cwd=ROOT, start_new_session=True)
+        if stopped:
+            child.send_signal(stopped)
+        code = child.wait()
+        if stopped or code < 0 or code in (130, 143):
+            raise SystemExit(128 + stopped if stopped else 128 - code if code < 0 else code)
+        return code
+    finally:
+        for number, old in previous.items():
+            signal.signal(number, old)
 
 
 def main():
@@ -43,17 +70,16 @@ def main():
     failed = []
     for name, script, workers in commands:
         print("Suite", name, flush=True)
-        code = subprocess.run([sys.executable, script, output/name, "--workers", str(workers), *extra],
-                              env=env, cwd=ROOT).returncode
-        if code < 0:
-            raise SystemExit(128 - code)
+        code = run_suite([sys.executable, script, output/name, "--workers", str(workers), *extra], env)
         if code:
             failed.append(name)
     if failed:
         raise SystemExit("Unresolved suites: " + ", ".join(failed))
     if args.release:
-        subprocess.run([sys.executable, ROOT/"scripts/quality/results.py", output,
-                        *(["--app", app] if app else [])], env=env, cwd=ROOT, check=True)
+        code = run_suite([sys.executable, ROOT/"scripts/quality/results.py", output,
+                          *(["--app", app] if app else [])], env)
+        if code:
+            raise SystemExit(code)
 
 
 if __name__ == "__main__":
