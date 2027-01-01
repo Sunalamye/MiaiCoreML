@@ -6,6 +6,19 @@ from pathlib import Path
 import signal
 import sys
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+
+
+def valid_source_url(value):
+    """Attribution link only. Download URLs are checked independently."""
+    if not isinstance(value, str) or len(value.encode()) > 512 or not value.startswith("https://"):
+        return False
+    if any(c in value for c in ("?", "#", "\t", "\n", "\r")):
+        return False
+    try:
+        return urlsplit(value).netloc in ("github.com", "riichi.miai.moe")
+    except ValueError:
+        return False
 
 
 def publish(source, destination):

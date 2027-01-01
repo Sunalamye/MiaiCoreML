@@ -74,6 +74,16 @@ def plan():
         ("models", "!models.isEmpty", "true"),
         ("overwrite", ".withoutOverwriting", ".atomic"),
     ])
+    yield from group("release_io.py", "attribution", [
+        ("host", '("github.com", "riichi.miai.moe")', '("github.com",)'),
+        ("port", "urlsplit(value).netloc", "urlsplit(value).hostname"),
+        ("bytes", 'len(value.encode()) > 512', 'len(value.encode()) >= 512'),
+        ("scheme", 'not value.startswith("https://")', 'False'),
+        ("fragment", '("?", "#", "\\t", "\\n", "\\r")', '("?", "\\t", "\\n", "\\r")'),
+    ])
+    yield from group("pack.py", "conversion_date", [
+        ("reference-date", '"2026-12-30"', '"2031-05-19"'),
+    ])
     yield from group("pack.py", "bad_package", [
         ("revision", "revision < 1", "revision < 0"),
         ("linked-dir", "origin.is_symlink() or ", ""),

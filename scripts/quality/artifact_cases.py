@@ -255,6 +255,39 @@ print(key.isValidSignature(sig, for: payload), key.isValidSignature(sig, for: pa
     assert checked.strip() == b"true false", "catalog bytes/signature mismatch"
 
 
+def attribution(folder):
+    from release_io import valid_source_url
+    for host in ("github.com", "riichi.miai.moe"):
+        root = "https://" + host + "/"
+        assert valid_source_url(root), "trusted origin"
+        assert valid_source_url(root + "a" * (512 - len(root))), "512-byte boundary"
+        for bad in (root + "?q=x", root + "?", root + "#", root + "#user", root + "a" * (513 - len(root)),
+                    "https://" + host + ".example", "https://name@" + host, "https://" + host + ":443",
+                    "http://" + host, "https://\t" + host, "//" + host, "https://[invalid", None, 0):
+            assert not valid_source_url(bad), "untrusted attribution link"
+
+
+def conversion_date(folder):
+    import pack
+    from coremltools.proto import Model_pb2
+    # Repacking a later conversion must reproduce the original release, not
+    # accept arbitrary model changes by updating the trusted digest.
+    package = folder/"Model.mlpackage"
+    shutil.copytree(MODELS/"Miai3P.mlpackage", package)
+    spec = package/"Data/com.apple.CoreML/model.mlmodel"
+    model = Model_pb2.Model.FromString(spec.read_bytes())
+    key = "com.github.apple.coremltools.conversion_date"
+    model.description.metadata.userDefined[key] = "2031-05-19"
+    spec.write_bytes(model.SerializeToString(deterministic=True))
+    metadata = pack.normalize(package)
+    assert metadata[key] == "2026-12-30", "unexpected reference conversion date"
+    assert pack.program_digest(package) == cp.RELEASE["normalizedProgramSHA256"]["3p"], "program drift"
+    model.description.metadata.userDefined["miai.unverified"] = "extra field"
+    spec.write_bytes(model.SerializeToString(deterministic=True))
+    pack.normalize(package)
+    assert pack.program_digest(package) != cp.RELEASE["normalizedProgramSHA256"]["3p"], "metadata bypass"
+
+
 def bad_package(folder):
     import pack
     from coremltools.proto import Model_pb2
@@ -367,7 +400,7 @@ def metadata(folder):
     clean(folder)
 
 
-TESTS = {f.__name__: f for f in (metadata, staging, fetching, weights, projector, signing, bad_package, distribution)}
+TESTS = {f.__name__: f for f in (metadata, staging, fetching, weights, projector, signing, attribution, conversion_date, bad_package, distribution)}
 if __name__ == "__main__":
     for name in sys.argv[1:]:
         with TemporaryDirectory(dir=ROOT) as tmp:

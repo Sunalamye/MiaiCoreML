@@ -35,6 +35,9 @@ def normalize(package):
     target = {"FLOAT32": 115}
     if kinds != target or model.description.metadata.versionString != "2613":
         raise ValueError(f"Unexpected 2613 program precision or version: {kinds}")
+    # coremltools stamps today's date. Reproduce the original conversion date
+    # of the pinned 2613 release before verifying the entire normalized package.
+    model.description.metadata.userDefined["com.github.apple.coremltools.conversion_date"] = "2026-12-30"
     spec.write_bytes(model.SerializeToString(deterministic=True))
     return model.description.metadata.userDefined
 

@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
+from release_io import valid_source_url
 
 if not __debug__:
     raise SystemExit("Run without -O")
@@ -24,7 +25,7 @@ assert all(m["precision"] == "fp32" for m in catalog["models"])
 if catalog["revision"] >= 3:
     for item in catalog["models"]:
         assert item["displayName"] and item["source"]["name"]
-        assert item["source"]["url"].startswith("https://github.com/")
+        assert valid_source_url(item["source"]["url"])
         assert item["players"] == (3 if item["variant"] == "3p" else 4)
 repo = "https://github.com/Sunalamye/MiaiCoreML/releases/download/"
 sandbox = ["/usr/bin/sandbox-exec", "-p", '(version 1) (allow default) (deny network-outbound (remote ip "*:*"))']
