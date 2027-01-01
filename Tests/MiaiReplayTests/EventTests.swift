@@ -60,6 +60,10 @@ final class EventTests: XCTestCase {
                         hand.replacingOccurrences(of: "[],[]", with: "[]")] {
             XCTAssertThrowsError(try Recording(data: bytes([begin, invalid, draw, end, finish]), players: 3))
         }
+        for size in [(1 << 20) - 1, 1 << 20] {
+            let exact = draw + String(repeating: " ", count: size - draw.utf8.count)
+            XCTAssertEqual(try MiaiReplay.validate(bytes([begin, hand, exact, end, finish]), players: 3), 0)
+        }
         let large = try replacing(draw, "unused", String(repeating: "x", count: (1 << 20)))
         let invalid = [
             [begin, hand, draw, begin, end, finish], [begin, hand, draw, win, abort, end, finish],
@@ -121,6 +125,7 @@ final class EventTests: XCTestCase {
         XCTAssertNil(try Recording(data: bytes([begin, hand, draw, abort, end, finish]), players: 3).eastOnly)
         for length in ["east", "south"] {
             let opening = try replacing(begin, "__nakiMatchLength", length)
+            XCTAssertEqual(try MiaiReplay.validate(bytes([opening, hand, draw, abort, end, finish]), players: 3), 0)
             let game = try Recording(data: bytes([opening, hand, draw, abort, end, finish]), players: 3)
             XCTAssertEqual(game.eastOnly, length == "east")
             XCTAssertFalse(try XCTUnwrap(game.events.first).json.contains("__naki"))
@@ -183,13 +188,14 @@ final class EventTests: XCTestCase {
             XCTAssertEqual($0 as? ReplayError, .invalidSession)
         }
         let anonymous = try replacing(begin, "id", nil)
-        let assigned = try MiaiReplay.review(bytes([anonymous, hand, draw, abort, end, finish]), model: model, viewer: 0)
-        XCTAssertEqual(assigned.decisions.first?.line, 3)
+        let input = bytes([anonymous, hand, draw, abort, end, finish])
+        XCTAssertEqual(try MiaiReplay.review(input, model: model, viewer: 0).decisions.first?.line, 3)
     }
 
     func testReview() throws {
         let model = try open(.threePlayer)
         let lines = [begin, hand, draw, abort, end, hand, draw, abort, end, finish]
+        XCTAssertEqual(try MiaiReplay.validate(bytes(lines), players: 3), 0, "Both complete hands must be accepted")
         var predictions = [Int: MiaiPrediction]()
         let report = try MiaiReplay.review(bytes(lines), model: model, profile: .b, eastOnly: true, topK: 2) {
             predictions[$0] = $1
@@ -272,6 +278,8 @@ final class EventTests: XCTestCase {
         let noID = try replacing(begin, "id", nil)
         let abbreviated = [begin, nonDealer, opponent, draw, end, finish]
         let expanded = [begin, nonDealer, explicit, opponent, draw, end, finish]
+        XCTAssertEqual(try MiaiReplay.validate(bytes(abbreviated), players: 3), 0)
+        XCTAssertEqual(try MiaiReplay.validate(bytes(expanded), players: 3), 0)
         let first = try Recording(data: bytes(abbreviated), players: 3)
         let second = try Recording(data: bytes(expanded), players: 3)
         XCTAssertEqual(first.events.map(\.json), second.events.map(\.json))
@@ -294,7 +302,9 @@ final class EventTests: XCTestCase {
         }
         let secondWin = try replacing(win, "actor", 2)
         let prefix = [begin, hand, draw, discard, win]
-        let repeated = try Recording(data: bytes(prefix + [win, secondWin, secondWin, end, finish]), players: 3)
+        let settlement = bytes(prefix + [win, secondWin, secondWin, end, finish])
+        XCTAssertEqual(try MiaiReplay.validate(settlement, players: 3), 0, "Accept redelivery and multiple winners")
+        let repeated = try Recording(data: settlement, players: 3)
         XCTAssertEqual(repeated.events.filter { $0.type == "hora" }.map(\.line), [5, 7])
         for bad in [#"{"type":"dora","dora_marker":"3s"}"#, try replacing(win, "pai", "2s"),
                     try replacing(secondWin, "target", 1), try replacing(secondWin, "target", 2),
@@ -332,5 +342,122 @@ final class EventTests: XCTestCase {
         let result = try MiaiReplay.review(bytes(terminal), model: model)
         XCTAssertEqual(result.frames, 4)
         XCTAssertEqual(result.decisions.map(\.line), [3])
+    }
+}
+extension EventTests {
+    func testReviewTemporaryRuleIsNotAnAuthoritativeMatchLength() throws {
+        let model = try open(.threePlayer)
+        for east in [true, false] {
+            let header = try replacing(begin, "__nakiMatchLength", east ? "east" : "south")
+            let temporary = try replacing(header, "__nakiTemporaryLength", true)
+            let recording = bytes([temporary, hand, draw, abort, end, finish])
+            let parsed = try Recording(data: recording, players: 3)
+            XCTAssertNil(parsed.eastOnly)
+            let live = try MiaiAnalyzer(model: model, seat: 0, eastOnly: !east)
+            XCTAssertNoThrow(try live.consume(Data(temporary.utf8)))
+            XCTAssertEqual(try MiaiReplay.review(recording, model: model, eastOnly: !east).eastOnly, !east)
+            let fixed = try replacing(header, "__nakiTemporaryLength", false)
+            let known = bytes([fixed, hand, draw, abort, end, finish])
+            XCTAssertEqual(try Recording(data: known, players: 3).eastOnly, east)
+            XCTAssertThrowsError(try MiaiReplay.review(known, model: model, eastOnly: !east))
+        }
+    }
+
+    func testRejectMisplacedOrMalformedTemporaryMetadata() throws {
+        let key = "__nakiTemporaryLength"
+        let valid = try replacing(begin, "__nakiMatchLength", "south")
+        for flag in [1, 0, "true", NSNull()] as [Any] {
+            let header = try replacing(valid, key, flag)
+            XCTAssertThrowsError(try MiaiReplay.validate(bytes([header, hand, draw, abort, end, finish]), players: 3))
+        }
+        for misplaced in [try replacing(begin, key, true), try replacing(begin, key, false)] {
+            XCTAssertThrowsError(try MiaiReplay.validate(bytes([misplaced, hand, draw, abort, end, finish]), players: 3))
+        }
+        let bad = try replacing(hand, key, true)
+        XCTAssertThrowsError(try MiaiReplay.validate(bytes([valid, bad, draw, abort, end, finish]), players: 3))
+        let invalid = try replacing(try replacing(begin, "__nakiMatchLength", "north"), key, true)
+        XCTAssertThrowsError(try MiaiReplay.validate(bytes([invalid, hand, draw, abort, end, finish]), players: 3))
+    }
+}
+extension EventTests {
+    func testBoundariesHostSnapshotPreflightNeverEnablesMiaiInference() throws {
+        let model = try open(.threePlayer)
+        let marker = "__nakiFromSnapshot"
+        let restored = try replacing(try replacing(hand, "oya", 1), marker, true)
+        let snapshotDraw = try replacing(draw, marker, true)
+        let rows = [begin, restored, snapshotDraw, abort, end, hand, draw, abort, end, finish]
+        let file = bytes(rows)
+        XCTAssertEqual(try MiaiReplay.validateForHost(file, players: 3, restoredLines: [2, 3]), 0)
+        let four = try replacing(begin, "names", ["a","b","c","d"])
+        let fourHand = restored.replacingOccurrences(of: "[],[]", with: "[],[],[]")
+            .replacingOccurrences(of: "35000]", with: "35000,35000]")
+        let fourData = bytes([four, fourHand, snapshotDraw, abort, end, finish])
+        XCTAssertEqual(try MiaiReplay.validateForHost(fourData, players: 4, restoredLines: [2,3]), 0)
+        XCTAssertThrowsError(try MiaiReplay.validate(fourData, players: 4))
+        let interrupted = try replacing(hand, "__nakiSnapshotState", ["a": 1])
+        XCTAssertThrowsError(try MiaiReplay.validate(bytes([begin, interrupted, draw, end, finish]), players: 3))
+        XCTAssertThrowsError(try MiaiReplay.validateForHost(bytes([begin, interrupted, draw, end, finish]),
+                                                           players: 3, restoredLines: [2]))
+        XCTAssertThrowsError(try MiaiReplay.validate(file, players: 3)) {
+            XCTAssertEqual($0 as? ReplayError, .unsupportedSnapshot(line: 2))
+        }
+        XCTAssertThrowsError(try MiaiReplay.review(file, model: model))
+        let live = try MiaiAnalyzer(model: model, seat: 0)
+        XCTAssertNil(try live.consume(Data(begin.utf8)))
+        XCTAssertThrowsError(try live.consume(Data(restored.utf8)))
+        for invalid in [Set<Int>(), [2], [3], [1,2,3], [2,3,100], [0,2,3]] {
+            XCTAssertThrowsError(try MiaiReplay.validateForHost(file, players: 3, restoredLines: invalid))
+        }
+        XCTAssertThrowsError(try MiaiReplay.validateForHost(file, players: 3, viewer: 1, restoredLines: [2,3]))
+        XCTAssertThrowsError(try MiaiReplay.validateForHost(file, players: 2, restoredLines: [2,3]))
+        let incomplete = try replacing(restored, "tehais", [Array(repeating:"1s", count: 10), [], []])
+        let data = bytes([begin, incomplete, draw, end, finish])
+        XCTAssertEqual(try MiaiReplay.validateForHost(data, players: 3, restoredLines: [2]), 0)
+        for count in [0,14] {
+            let invalid = try replacing(restored, "tehais", [Array(repeating:"1s", count: count), [], []])
+            let file = bytes([begin, invalid, draw, end, finish])
+            XCTAssertThrowsError(try MiaiReplay.validateForHost(file, players: 3, restoredLines: [2]))
+        }
+        for flag in [false, 1, "true", NSNull()] as [Any] {
+            let wrong = try replacing(restored, marker, flag)
+            XCTAssertThrowsError(try MiaiReplay.validateForHost(bytes([begin, wrong, draw, end, finish]),
+                                                               players: 3, restoredLines: [2]))
+        }
+        let late = try replacing(draw, marker, true)
+        let metadata = try replacing(late, "__nakiSnapshotConsumed", ["E"])
+        let impossible = try replacing(discard, marker, true)
+        for (bad, marked) in [([begin, hand, late, end, finish], [3]),
+                              ([begin, restored, metadata, end, finish], [2,3]),
+                              ([begin, restored, impossible, end, finish], [2,3]),
+                              ([begin, restored, draw, late, end, finish], [2,4]),
+                              (Array(rows.dropLast()), [2,3]),
+                              ([begin, restored, draw, end, hand, discard, end, finish], [2])] {
+            XCTAssertThrowsError(try MiaiReplay.validateForHost(bytes(bad), players: 3, restoredLines: Set(marked)))
+        }
+    }
+}
+extension EventTests {
+    func testBoundariesBeforeRestorationAndBeforeAnyPlay() throws {
+        let marker = "__nakiFromSnapshot"
+        for type in ["chi", "pon", "daiminkan", "ankan", "dora", "tsumo"] {
+            let row = try replacing(try replacing(draw, "type", type), marker, true)
+            var reader = EventReader(players: 4, assignedSeat: 0)
+            XCTAssertThrowsError(try reader.read(Data(row.utf8), restoring: true)) {
+                XCTAssertEqual($0 as? ReplayError, .invalidEvent(line: 1), type)
+            }
+            XCTAssertNil(reader.viewer)
+            XCTAssertFalse(reader.finished)
+        }
+        for rows in [[end], [begin, end], [begin, hand, end], [begin, hand, draw, end, hand, end]] {
+            XCTAssertThrowsError(try MiaiReplay.validate(bytes(rows), players: 3)) {
+                XCTAssertEqual($0 as? ReplayError, .invalidEvent(line: rows.count))
+            }
+        }
+        let restored = try replacing(hand, marker, true)
+        XCTAssertThrowsError(try MiaiReplay.validateForHost(bytes([begin, restored, end, finish]),
+                                                           players: 3, restoredLines: [2])) {
+            XCTAssertEqual($0 as? ReplayError, .invalidEvent(line: 3))
+        }
+        XCTAssertEqual(try MiaiReplay.validate(bytes([begin, hand, draw, end, finish]), players: 3), 0)
     }
 }

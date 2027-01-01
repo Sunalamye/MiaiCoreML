@@ -14,6 +14,7 @@ final class ReplayTests: XCTestCase {
     func testNormalizeNorthAndStripOtherPlayersPrivateData() throws {
         let lines = [game, hand, draw, #"{"type":"nukidora","actor":0,"__nakiOplistSequence":71}"#,
                      #"{"type":"tsumo","actor":2,"pai":"7s"}"#, #"{"type":"ryukyoku"}"#] + finish
+        XCTAssertEqual(try MiaiReplay.validate(bytes(lines), players: 3), 0, "Accept the legacy north action")
         let result = try Recording(data: bytes(lines), players: 3)
         XCTAssertEqual(result.events.count, lines.count)
         XCTAssertFalse(result.events[0].json.contains("names"))

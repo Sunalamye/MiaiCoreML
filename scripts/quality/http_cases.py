@@ -223,6 +223,15 @@ def review():
     lines[0]["__nakiMatchLength"] = "south"
     write()
     invoke(*opts, "--east-only", code=1)
+    lines[0]["__nakiTemporaryLength"] = True
+    write()
+    assert json.loads(invoke(*opts, "--east-only")[0])["eastOnly"], "override provisional south"
+    lines[0]["__nakiMatchLength"] = "east"
+    write()
+    assert not json.loads(invoke(*opts)[0])["eastOnly"], "provisional east must not change CLI default"
+    lines[0]["__nakiTemporaryLength"] = 1
+    write()
+    invoke(*opts, code=1)
     assert not fixture.requests, "local review performed network IO"
 
 

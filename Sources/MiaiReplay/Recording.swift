@@ -26,16 +26,18 @@ struct Recording {
     let eastOnly: Bool?
 
     /// Parse the entire recording before starting inference. Never skip a malformed line.
-    init(data: Data, players: Int, viewer: Int? = nil) throws {
+    init(data: Data, players: Int, viewer: Int? = nil, restoredLines: Set<Int> = []) throws {
+        var pending = restoredLines
         var reader = EventReader(players: players, assignedSeat: viewer)
         let lines = data.split(separator: 10, omittingEmptySubsequences: false)
         var entries = [Event]()
         for (i, bytes) in lines.enumerated() {
             if bytes.isEmpty && i == lines.count - 1 { continue }
             try Task.checkCancellation()
-            entries.append(contentsOf: try reader.read(Data(bytes)))
+            let restored = pending.remove(i + 1) != nil
+            entries.append(contentsOf: try reader.read(Data(bytes), restoring: restored))
         }
-        guard let viewer = reader.viewer, reader.finished else { throw ReplayError.invalidRecording }
+        guard let viewer = reader.viewer, reader.finished, pending.isEmpty else { throw ReplayError.invalidRecording }
         eastOnly = reader.eastOnly
         seat = viewer
         events = entries
@@ -54,6 +56,7 @@ struct EventReader {
     private(set) var eastOnly: Bool?
     private(set) var finished = false
     private var round = false
+    private var restoringPrefix = false
     private var line = 0
     private var hands = 0
     private var activity = false
@@ -77,21 +80,41 @@ struct EventReader {
         return number.boolValue
     }
 
-    mutating func read(_ bytes: Data) throws -> [Recording.Event] {
+    private static func temporaryRule(_ event: [String: Any], invalid: ReplayError) throws -> Bool {
+        guard let flag = event["__nakiTemporaryLength"] else { return false }
+        guard let temporary = boolean(flag) else { throw invalid }
+        return temporary
+    }
+
+    mutating func read(_ bytes: Data, restoring: Bool = false) throws -> [Recording.Event] {
         var entries = [Recording.Event]()
         line += 1
         let invalid = ReplayError.invalidEvent(line: line)
         guard !finished, !bytes.isEmpty, bytes.count <= 1 << 20,
               var event = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
               var kind = event["type"] as? String else { throw invalid }
-        if event["__nakiFromSnapshot"] as? Bool == true || event["__nakiSnapshotState"] != nil ||
-           event["__nakiSnapshotConsumed"] != nil {
+        let marked = Self.boolean(event["__nakiFromSnapshot"]) == true
+        let metadata = event["__nakiSnapshotState"] != nil || event["__nakiSnapshotConsumed"] != nil
+        if restoring {
+            // This branch is only used by the host preflight. Analysis always
+            // uses the default strict reader, even after a successful preflight.
+            guard marked else { throw invalid }
+            if kind != "start_kyoku" {
+                guard restoringPrefix, !metadata,
+                      ["chi", "pon", "daiminkan", "ankan", "dora", "tsumo"].contains(kind) else { throw invalid }
+            }
+        } else if event["__nakiFromSnapshot"] != nil || metadata {
             throw ReplayError.unsupportedSnapshot(line: line)
         }
+        restoringPrefix = restoring
+        // A one-game answer is provenance, not an authenticated rule for later reviews.
         if let saved = event["__nakiMatchLength"] {
             guard kind == "start_game", let value = saved as? String,
                   value == "east" || value == "south" else { throw invalid }
-            eastOnly = value == "east"
+            let temporary = try Self.temporaryRule(event, invalid: invalid)
+            if !temporary { eastOnly = value == "east" }
+        } else if event["__nakiTemporaryLength"] != nil {
+            throw invalid
         }
         event = event.filter { !$0.key.hasPrefix("__naki") }
         if kind == "nukidora" {
@@ -114,7 +137,8 @@ struct EventReader {
             event = ["type": kind] // names, identifiers and unrelated metadata never reach the projector
         case "start_kyoku":
             guard let id = viewer, !round, let hands = event["tehais"] as? [[String]],
-                  hands.count >= players, hands.count <= 4, hands[id].count == 13,
+                  hands.count >= players, hands.count <= 4,
+                  restoring ? (1...13).contains(hands[id].count) : hands[id].count == 13,
                   !hands[id].contains("?"), !hands[id].contains(""),
                   let scores = event["scores"] as? [Any], scores.count >= players, scores.count <= 4,
                   scores.allSatisfy({ Self.integer($0) != nil }),
@@ -127,7 +151,7 @@ struct EventReader {
             privateHands[id] = hands[id]
             event["tehais"] = privateHands
             guard let kyoku = Self.integer(event["kyoku"]), (1...players).contains(kyoku) else { throw invalid }
-            firstDraw = dealer
+            firstDraw = restoring ? nil : dealer
             winners.removeAll()
             acceptedRiichi.removeAll()
             losingSeat = nil

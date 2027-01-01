@@ -142,6 +142,17 @@ public enum MiaiReplay {
         return try Recording(data: recording, players: players, viewer: viewer).seat
     }
 
+    /// Validate a host replay that routes restored hands to its own snapshot-aware
+    /// engine. The host must first verify its private state, tiles and melds and
+    /// supply exactly the one-based lines in those restoration prefixes. This
+    /// method returns only a seat. It never authorizes partial Miai inference.
+    @discardableResult
+    public static func validateForHost(_ recording: Data, players: Int, viewer: Int? = nil,
+                                       restoredLines: Set<Int>) throws -> Int {
+        guard players == 3 || players == 4 else { throw ReplayError.invalidRecording }
+        return try Recording(data: recording, players: players, viewer: viewer, restoredLines: restoredLines).seat
+    }
+
     /// Validate a complete recording before any inference, then use the same projector
     /// and history transitions as incremental analysis. Call off the main thread.
     /// Saved rules take precedence. Without metadata, pass a known length or
