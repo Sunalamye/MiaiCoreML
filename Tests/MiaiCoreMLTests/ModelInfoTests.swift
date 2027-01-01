@@ -29,7 +29,7 @@ final class ModelInfoTests: XCTestCase {
         XCTAssertFalse(c.item(version: "2614").sameAsset(as: original))
         XCTAssertFalse(c.item(bytes: 1025).sameAsset(as: original))
         XCTAssertFalse(c.item(digest: String(repeating: "b", count: 64)).sameAsset(as: original))
-        _ = try store.accept(c.signed([old], 2))
+        XCTAssertEqual(try store.accept(c.signed([old], 2)).revision, 2)
         func invalid(_ item: MiaiDownload, revision: UInt64 = 3, line: UInt = #line) throws {
             let envelope = try c.signed([item], revision)
             XCTAssertThrowsError(try store.accept(envelope), line: line) {
@@ -83,7 +83,7 @@ final class ModelInfoTests: XCTestCase {
         XCTAssertThrowsError(try store.accept(.init(payload: tampered.payload, signature: signed.signature))) {
             XCTAssertEqual($0 as? MiaiError, .invalidSignature)
         }
-        _ = try store.accept(signed)
+        XCTAssertEqual(try store.accept(signed).revision, 3)
         XCTAssertEqual(try c.store.downloads.map(\.info), [good.info, model.info])
         XCTAssertThrowsError(try store.accept(c.signed([old], 2)))
     }
@@ -97,8 +97,11 @@ final class ModelInfoTests: XCTestCase {
         let catalog = try JSONDecoder().decode(MiaiCatalog.self, from: Data(contentsOf: file))
         let old = try XCTUnwrap(catalog.models.first { $0.modelID == "3p" })
         let prior = try c.signed([old], 2)
-        _ = try store.accept(prior)
-        try await store.install(old, from: source)
+        XCTAssertEqual(try store.accept(prior).revision, 2)
+        _ = try await expectModelOperation("Install the signed model before renaming it") {
+            try await store.install(old, from: source)
+        }
+        XCTAssertEqual(store.status(old), .installed(version: old.version))
         let original = try store.open(.threePlayer)
         let path = c.directory.appendingPathComponent(old.id + "/active/receipt.json")
         let before = try Data(contentsOf: path)
@@ -107,7 +110,7 @@ final class ModelInfoTests: XCTestCase {
         renamed.source = MiaiSource(name: "Miai Studio", url: old.info.source.url)
         renamed.players = 3
         let latest = try c.signed([renamed], 3)
-        _ = try store.accept(latest)
+        XCTAssertEqual(try store.accept(latest).revision, 3)
         let current = store.inspect(renamed)
         XCTAssertEqual(current.installed, renamed)
         XCTAssertEqual(current.status, .installed(version: old.version))
@@ -115,7 +118,9 @@ final class ModelInfoTests: XCTestCase {
         XCTAssertEqual(original.descriptor.info.title, "Miai 3p · 2613")
         try original.smokeTest()
         let missing = c.directory.appendingPathComponent("absent")
-        try await store.install(renamed, from: missing)
+        _ = try await expectModelOperation("Reuse the installed bytes after a rename") {
+            try await store.install(renamed, from: missing)
+        }
         XCTAssertEqual(try Data(contentsOf: path), before)
         var forged = renamed
         forged.displayName = "Faked"

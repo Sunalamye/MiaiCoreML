@@ -44,8 +44,8 @@ final class CatalogTests: XCTestCase {
         defer { c.clean(); try? fs.removeItem(at: original) }
         let store = try c.store
         let item = c.item()
-        _ = try store.accept(c.signed([item]))
-        try store.savePreferences(.init(hardware: .cpuOnly))
+        XCTAssertEqual(try store.accept(c.signed([item])).models, [item])
+        XCTAssertNil(try store.savePreferences(.init(hardware: .cpuOnly)))
         let active = c.directory.appendingPathComponent(item.id).appendingPathComponent("active")
         try fs.createDirectory(at: active, withIntermediateDirectories: true)
         for path in [active, active.deletingLastPathComponent()] {
@@ -88,9 +88,11 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(MiaiHardware.allCases.map(\.computeUnits), [.all, .cpuOnly, .cpuAndGPU])
         for hardware in MiaiHardware.allCases {
             let settings = MiaiPreferences(hardware: hardware)
-            try c.store.savePreferences(settings)
+            XCTAssertNil(try c.store.savePreferences(settings), "A valid preference needs no backup")
             XCTAssertEqual(try c.store.preferences(), settings)
-            let encoded = try Data(contentsOf: c.directory.appendingPathComponent("preferences.json"))
+            let file = c.directory.appendingPathComponent("preferences.json")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "Saving the default must create a preferences file")
+            let encoded = try Data(contentsOf: file)
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: String])
             XCTAssertEqual(json, ["hardware": hardware.rawValue])
         }
@@ -118,7 +120,17 @@ final class CatalogTests: XCTestCase {
         }
         lease.release()
         XCTAssertEqual(try store.preferences().hardware, .cpuAndGPU)
-        try Data(repeating: 33, count: 65_537).write(to: path)
+        let valid = try JSONEncoder().encode(MiaiPreferences(hardware: .cpuOnly))
+        for size in [65_535, 65_536, 65_537] {
+            let bytes = valid + Data(repeating: 32, count: size - valid.count)
+            try bytes.write(to: path)
+            if size > 65_536 {
+                XCTAssertThrowsError(try store.preferences()) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
+            } else {
+                XCTAssertEqual(try store.preferences().hardware, .cpuOnly)
+            }
+            XCTAssertEqual(try Data(contentsOf: path), bytes)
+        }
         XCTAssertThrowsError(try store.savePreferences(.init())) { XCTAssertEqual($0 as? MiaiError, .unsafeDirectory) }
         try fs.removeItem(at: path)
         for target in [backup, store.directory.appendingPathComponent("missing")] {
@@ -203,7 +215,7 @@ final class CatalogTests: XCTestCase {
         }
         let invalid = try [
             c.signed([], 2), c.signed([ok], 0), c.signed([ok], 2, schema: 2),
-            c.signed([ok], 2, sdk: "0.2.1"), c.signed([ok], 2, sdk: "0.10.0"),
+            c.signed([ok], 2, sdk: "0.2.2"), c.signed([ok], 2, sdk: "0.10.0"),
             c.signed([ok], 2, sdk: "0.1"), c.signed([ok, ok], 2),
             c.signed([ok, c.item("3P")], 2), c.signed([ok, c.item("new", contract: 2)], 2),
             c.signed([ok, c.item(version: "2612")], 2),

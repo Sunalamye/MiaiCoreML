@@ -43,7 +43,7 @@ final class ProtocolTests: XCTestCase {
                      c.item("foreign", checkpoint: String(repeating: "Z", count: 64))] {
             XCTAssertThrowsError(try store.accept(c.signed([item], 2)))
         }
-        for version in ["0.2.1", "1.0.0", "1.2", "0.01.0", "x.y.z", "0.-1.0", "0.0.0.0"] {
+        for version in ["0.2.2", "1.0.0", "1.2", "0.01.0", "x.y.z", "0.-1.0", "0.0.0.0"] {
             XCTAssertThrowsError(try store.accept(c.signed([a], 2, sdk: version)))
         }
         XCTAssertEqual(store.cachedCatalog?.revision, 1)
@@ -68,10 +68,10 @@ final class ProtocolTests: XCTestCase {
         let signature = mirror.appendingPathComponent("v1.sig")
         try source.payload.write(to: snapshot)
         try source.signature.base64EncodedData().write(to: signature)
-        try await store.refreshCatalog(from: mirror)
+        _ = try await expectModelOperation("Read the signed local catalog") { try await store.refreshCatalog(from: mirror) }
         XCTAssertEqual(store.cachedCatalog?.revision, 1)
         try fs.moveItem(at: snapshot, to: named)
-        try await store.refreshCatalog(from: mirror)
+        _ = try await expectModelOperation("Read the signed local catalog") { try await store.refreshCatalog(from: mirror) }
         XCTAssertEqual(store.downloads, [c.item()])
         let before = try Data(contentsOf: store.cacheURL)
         for data in [Data("not-base64".utf8), Data(repeating: 65, count: 129),
@@ -160,7 +160,7 @@ final class ProtocolTests: XCTestCase {
         defer { c.clean() }
         let store = try c.store
         let catalog = try c.signed([item])
-        _ = try store.accept(catalog)
+        XCTAssertEqual(try store.accept(catalog).models, [item])
         let folder = c.directory.appendingPathComponent(item.id)
         try FileManager.default.copyItem(at: source.appendingPathComponent(item.id), to: folder)
         let active = folder.appendingPathComponent("active")
@@ -180,9 +180,10 @@ final class ProtocolTests: XCTestCase {
         let samples = Array(repeating: Float.nan, count: size / 4)
         samples.withUnsafeBytes { data.replaceSubrange(offset..<(offset + size), with: $0) }
         try data.write(to: url, options: .atomic)
+        XCTAssertNoThrow(try Receipt.inventory(active), "Read intact files before checking predictions")
         let receipt = try Receipt(download: item, source: catalog, files: Receipt.inventory(active))
         try JSONEncoder().encode(receipt).write(to: active.appendingPathComponent("receipt.json"), options: .atomic)
-        try receipt.check(in: active)
+        XCTAssertNoThrow(try receipt.check(in: active))
         let candidate = try MiaiModel(compiled: network, descriptor: item, hardware: .cpuOnly)
         XCTAssertThrowsError(try candidate.smokeTest()) { XCTAssertEqual($0 as? MiaiError, .invalidOutput) }
         XCTAssertThrowsError(try store.open(.threePlayer, preferences: .init(hardware: .cpuOnly))) {
@@ -200,7 +201,7 @@ final class ProtocolTests: XCTestCase {
         let other = c.item("beta")
         let recent = c.item("current")
         let old = try c.signed([first, other], 1)
-        _ = try store.accept(old)
+        XCTAssertEqual(try store.accept(old).revision, 1)
         // A tiny mock installation exercises only store metadata. Real compiled
         // networks have their own integration tests and are never loaded here.
         for file in [other, first] {
@@ -215,18 +216,19 @@ final class ProtocolTests: XCTestCase {
             }
             let blob = network.appendingPathComponent("weights")
             try Data([1, 4, 9]).write(to: blob)
+            XCTAssertNoThrow(try Receipt.inventory(active), "Valid installation manifest")
             let record = try Receipt(download: file, source: old, files: Receipt.inventory(active))
             XCTAssertEqual(Set(record.files.keys), [".miai", "Network.mlmodelc/weights", "NOTICE.txt", "MODEL-LICENSE.txt"])
             let path = active.appendingPathComponent("receipt.json")
             try JSONEncoder().encode(record).write(to: path)
-            try record.check(in: active)
+            XCTAssertNoThrow(try record.check(in: active))
             let unexpected = network.appendingPathComponent("empty-user-folder")
             try fs.createDirectory(at: unexpected, withIntermediateDirectories: false)
             XCTAssertThrowsError(try record.check(in: active))
             let changed = try Receipt.inventory(active)
             XCTAssertEqual(changed["Network.mlmodelc/empty-user-folder/"], "directory")
             try fs.removeItem(at: unexpected)
-            try record.check(in: active)
+            XCTAssertNoThrow(try record.check(in: active))
             try Data([0, 1]).write(to: blob)
             XCTAssertThrowsError(try record.check(in: active))
             try Data([1, 4, 9]).write(to: blob)
@@ -235,14 +237,14 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(store.localReceipts().map(\.download), [first, other])
         XCTAssertEqual(store.downloads, [first, other])
         let next = try c.signed([recent], 3)
-        _ = try store.accept(next)
+        XCTAssertEqual(try store.accept(next).revision, 3)
         XCTAssertEqual(store.downloads, [recent, first, other])
         XCTAssertEqual(store.cachedCatalog?.revision, 3)
         XCTAssertThrowsError(try store.accept(c.signed([first], 2)))
         try fs.removeItem(at: store.cacheURL)
         XCTAssertEqual(store.cachedCatalog?.revision, 1)
         XCTAssertEqual(store.downloads, [first, other])
-        try store.remove(first)
+        XCTAssertNoThrow(try store.remove(first))
         XCTAssertEqual(store.status(first), .notInstalled)
         XCTAssertEqual(store.status(other), .damaged)
         let folder = c.directory.appendingPathComponent(other.id + "/active")
@@ -257,7 +259,7 @@ final class ProtocolTests: XCTestCase {
         let store = try c.store
         let fs = FileManager.default
         let item = c.item()
-        _ = try store.accept(c.signed([item]))
+        XCTAssertEqual(try store.accept(c.signed([item])).models, [item])
         let parent = c.directory.appendingPathComponent(item.id)
         let work = parent.appendingPathComponent(".miai-job-" + UUID().uuidString)
         let personal = parent.appendingPathComponent(".miai-job-my-files")
@@ -267,17 +269,17 @@ final class ProtocolTests: XCTestCase {
         try Data(work.lastPathComponent.utf8).write(to: work.appendingPathComponent(".miai"))
         try Data([7]).write(to: download)
         try fs.createDirectory(at: personal, withIntermediateDirectories: false)
-        try store.remove(item)
+        XCTAssertNoThrow(try store.remove(item))
         XCTAssertFalse(fs.fileExists(atPath: work.path))
         XCTAssertTrue(fs.fileExists(atPath: personal.path))
         try fs.createDirectory(at: work, withIntermediateDirectories: false)
         let foreign = work.appendingPathComponent("notes")
         try Data([2]).write(to: foreign)
         try Data([3]).write(to: download)
-        try store.remove(item)
+        XCTAssertNoThrow(try store.remove(item))
         XCTAssertEqual(try Data(contentsOf: foreign), Data([2]))
         try fs.removeItem(at: foreign)
-        try store.remove(item)
+        XCTAssertNoThrow(try store.remove(item))
         XCTAssertEqual(try Data(contentsOf: download), Data([3]))
         for name in ["candidate/notes", "retired/notes", "unrelated", "candidate/Model.mlpackage/notes",
                      "candidate/Network.mlmodelc/notes"] {
@@ -286,7 +288,7 @@ final class ProtocolTests: XCTestCase {
             try fs.createDirectory(at: privateFile.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data([7]).write(to: privateFile)
             try Data(job.lastPathComponent.utf8).write(to: job.appendingPathComponent(".miai"))
-            try store.remove(item)
+            XCTAssertNoThrow(try store.remove(item))
             XCTAssertFalse(fs.fileExists(atPath: job.path))
             let saved = try fs.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil)
                 .filter { $0.lastPathComponent.hasPrefix("Preserved-") }
@@ -300,7 +302,7 @@ final class ProtocolTests: XCTestCase {
         try fs.createDirectory(at: candidate, withIntermediateDirectories: true)
         try Data([8]).write(to: candidate.appendingPathComponent("Manifest.json"))
         try Data(partial.lastPathComponent.utf8).write(to: partial.appendingPathComponent(".miai"))
-        try store.remove(item)
+        XCTAssertNoThrow(try store.remove(item))
         XCTAssertFalse(fs.fileExists(atPath: partial.path))
         XCTAssertTrue(fs.fileExists(atPath: personal.path))
         let kept = try fs.contentsOfDirectory(atPath: parent.path).filter { $0.hasPrefix("Preserved-") }

@@ -26,11 +26,15 @@ final class EngineTests: XCTestCase {
     func testContract() throws {
         let (url, item) = try network()
         let cpu = try MiaiModel.load(url, hardware: .cpuOnly)
+        XCTAssertNoThrow(try MiaiModel(compiled: url, descriptor: item, hardware: .cpuOnly),
+                         "The signed FP32 model must pass on CPU")
         let config = try MiaiModel(compiled: url, descriptor: item, hardware: .cpuOnly)
-        try config.smokeTest()
+        XCTAssertNoThrow(try config.smokeTest())
         XCTAssertFalse(config.fellBackToCPU)
         let session = try config.makeSession()
-        let output = try session.advance(cells: cells, legal: mask)
+        let output: MiaiPrediction
+        do { output = try session.advance(cells: cells, legal: mask) }
+        catch let error as MiaiError { return XCTFail("Valid input and legal mask were rejected. \(error)") }
         XCTAssertTrue([3, 11].contains(output.bestAction))
         XCTAssertEqual(output.policy[3] + output.policy[11], 1, accuracy: 0.0001)
         var invalid = cells
@@ -44,11 +48,16 @@ final class EngineTests: XCTestCase {
         XCTAssertThrowsError(try session.advance(cells: cells, legal: Array(repeating: 0, count: v.actions)))
         XCTAssertEqual(session.frameCount, 1)
         var loads = [MiaiHardware]()
-        let loaded = try MiaiModel(compiled: url, descriptor: item, hardware: .cpuAndGPU, loader: { _, hardware in
-            loads.append(hardware)
-            guard hardware == .cpuOnly else { throw MiaiError.invalidOutput }
-            return cpu
-        })
+        let loaded: MiaiModel
+        do {
+            loaded = try MiaiModel(compiled: url, descriptor: item, hardware: .cpuAndGPU, loader: { _, hardware in
+                loads.append(hardware)
+                guard hardware == .cpuOnly else { throw MiaiError.invalidOutput }
+                return cpu
+            })
+        } catch let error as MiaiError {
+            return XCTFail("The permitted CPU retry did not load the valid model. \(error)")
+        }
         XCTAssertTrue(loaded.fellBackToCPU)
         XCTAssertEqual(loads, [.cpuAndGPU, .cpuOnly])
         var attempts = 0
@@ -187,7 +196,9 @@ final class EngineTests: XCTestCase {
         let session = try engine.makeSession()
         let control = try MiaiModel(compiled: url, descriptor: item, hardware: .cpuOnly).makeSession()
         for _ in 0..<2 {
-            let result = try session.advance(cells: cells, legal: mask)
+            let result: MiaiPrediction
+            do { result = try session.advance(cells: cells, legal: mask) }
+            catch let error as MiaiError { return XCTFail("The CPU retry must commit exactly one result. \(error)") }
             let expected = try control.advance(cells: cells, legal: mask)
             XCTAssertEqual(result.policy, expected.policy)
             XCTAssertEqual(result.danger, expected.danger)

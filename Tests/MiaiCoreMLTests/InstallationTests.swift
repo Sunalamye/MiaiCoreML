@@ -67,15 +67,19 @@ final class InstallationTests: XCTestCase {
         XCTAssertEqual(catalog.models.count, 3)
         XCTAssertEqual(catalog.revision, 2)
         XCTAssertEqual(catalog.minSDK, "0.1.1")
-        XCTAssertEqual(MiaiCatalog.sdkVersion, "0.2.0")
+        XCTAssertEqual(MiaiCatalog.sdkVersion, "0.2.1")
         XCTAssertEqual(Set(catalog.models.map(\.variant)), Set(MiaiVariant.allCases))
-        let item = try await store.install(.threePlayer, from: fixtures)
+        let item = try await expectModelOperation("Install the three-player archive") {
+            try await store.install(.threePlayer, from: fixtures)
+        }
         let absent = c.directory.appendingPathComponent("absent")
         let receipt = c.directory.appendingPathComponent(item.id + "/active/receipt.json")
         let bytes = try Data(contentsOf: receipt)
         for hardware in MiaiHardware.allCases {
             try store.savePreferences(.init(hardware: hardware))
-            let cached = try await store.install(.threePlayer, from: absent)
+            let cached = try await expectModelOperation("Switching hardware must work offline") {
+                try await store.install(.threePlayer, from: absent)
+            }
             XCTAssertEqual(cached, item)
             let opened = try store.open(.threePlayer)
             XCTAssertEqual(opened.descriptor, item)
@@ -99,7 +103,9 @@ final class InstallationTests: XCTestCase {
         defer { c.clean() }
         let store = try MiaiModelStore(directory: c.directory)
         try await store.refreshCatalog(from: fixtures)
-        let fp = try await store.install(.threePlayer, from: fixtures)
+        let fp = try await expectModelOperation("Install a recoverable model receipt") {
+            try await store.install(.threePlayer, from: fixtures)
+        }
         let sibling = try await store.install(.fourPlayer, from: fixtures)
         try Data([0, 1]).write(to: store.cacheURL, options: .atomic)
         let fresh = try MiaiModelStore(directory: c.directory)

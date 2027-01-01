@@ -53,7 +53,7 @@ final class ArchiveTests: XCTestCase {
             let existing = out.appendingPathComponent("foreign")
             if scenario == "dirty" { try Data([19]).write(to: existing) }
             if scenario == "valid" {
-                try MiaiDownload.extractVerified(archive, into: out)
+                XCTAssertNoThrow(try MiaiDownload.extractVerified(archive, into: out), "accept the exact five-file package")
                 for file in paths {
                     XCTAssertEqual(try Data(contentsOf: out.appendingPathComponent(file)),
                                    try Data(contentsOf: pack.appendingPathComponent(file)), file)

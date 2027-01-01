@@ -2,7 +2,7 @@
 
 在 Apple 裝置上用 Swift 分析立直麻將。三麻、四麻和四麻 H 共用一套本機推論介面，支援逐筆對局事件與整份牌譜複盤。
 
-[Swift 套件 v0.2.0](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.2.0) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks-0.2.0.md) · [0.2.0 驗收](reports/validation-0.2.0.md) · [2613 初版驗收](reports/validation-2613.md) · [重現步驟](docs/VALIDATION.md)
+[Swift 套件 v0.2.1](https://github.com/Sunalamye/MiaiCoreML/releases/tag/v0.2.1) · [模型 2613](https://github.com/Sunalamye/MiaiCoreML/releases/tag/models-2613) · [介面與狀態](docs/INTEGRATION.md) · [M1 Max 實測](reports/benchmarks-0.2.0.md) · [0.2.0 驗收](reports/validation-0.2.0.md) · [2613 初版驗收](reports/validation-2613.md) · [重現步驟](docs/VALIDATION.md)
 
 ## 按需下載
 
@@ -18,12 +18,14 @@
 
 [Naki](https://github.com/Sunalamye/Naki) 的整合入口在「設定 → AI → 本機模型」。可分別選擇四麻與三麻模型，也可保留內建的 Mortal 和 AkagiSanma。
 
+運算設定損壞時，管理頁可保留原檔並恢復自動選擇。已安裝的模型仍在原處，不需重新下載。
+
 ## Swift Package Manager
 
 支援 macOS 14、iOS 17 以上。使用 Swift 5.9 以上，無外部執行期套件相依。
 
 ```swift
-.package(url: "https://github.com/Sunalamye/MiaiCoreML.git", exact: "0.2.0")
+.package(url: "https://github.com/Sunalamye/MiaiCoreML.git", exact: "0.2.1")
 ```
 
 | 產品 | 用途 |

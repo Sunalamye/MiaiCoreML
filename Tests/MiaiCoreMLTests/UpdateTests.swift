@@ -20,7 +20,8 @@ final class UpdateTests: XCTestCase {
         let old = try XCTUnwrap(catalog.models.first { $0.modelID == "3p" && $0.precision == .fp32 })
         let oldCatalog = try c.signed([old], 1)
         _ = try store.accept(oldCatalog)
-        try await store.install(old, from: release)
+        _ = try await expectModelOperation("Install the initial release") { try await store.install(old, from: release) }
+        XCTAssertEqual(store.status(old), .installed(version: old.version))
         let original = try store.open(.threePlayer, preferences: .init(hardware: .cpuOnly))
         let reload = try XCTUnwrap(original.reloadCPU)
         XCTAssertEqual(try reload().configuration.computeUnits, .cpuOnly)
@@ -74,7 +75,7 @@ final class UpdateTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: receipt), before)
 
         _ = try store.accept(c.signed([future], 4))
-        try await store.install(future, from: mirror)
+        _ = try await expectModelOperation("Activate the verified update") { try await store.install(future, from: mirror) }
         XCTAssertEqual(try store.open(.threePlayer).descriptor, future)
         XCTAssertNotEqual(try Data(contentsOf: receipt), before)
         XCTAssertEqual(store.status(future), .installed(version: "2614"))

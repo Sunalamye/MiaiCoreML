@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 public struct MiaiCatalog: Codable, Sendable, Equatable {
-    public static let sdkVersion = "0.2.0"
+    public static let sdkVersion = "0.2.1"
     public static let endpoint = URL(string: "https://raw.githubusercontent.com/Sunalamye/MiaiCoreML/main/catalog/")!
     static let releaseRoot = URL(string: "https://github.com/Sunalamye/MiaiCoreML/releases/download/")!
     static let verificationKey = Data(base64Encoded: "X/ru2px9P9pHroFInruGXWw1hW3AidSBelo5kBgcFvg=")!

@@ -107,9 +107,21 @@ python3 scripts/public_smoke.py "$CLI" "$PUBLIC" "$MIAI_FIXTURES"
 先完成正常基準。每個 worker 使用私有副本，執行乾淨基準，逐項實體改寫後編譯、執行指定測試並還原，再驗一次正常基準。正式模式要求受驗程式與測試已在乾淨 Git commit。不要在異變測試期間更改這些檔案。
 
 ```sh
+python3 -m unittest discover -s scripts/quality -v
 python3 scripts/mutations.py "$WORK/qa" --release
 python3 scripts/quality/results.py "$WORK/qa"
 ```
+
+計分須有完整基準、每個指定測試的開始與結束、正確退出狀態及明確斷言。程序崩潰、逾時、編譯失敗、跳過、漏跑與僅拋出未處理錯誤都不能計為攔截。`QA_TIMEOUT` 標記優先於斷言。原始日誌只能保留在本機。驗收中斷後請用新的輸出目錄重跑。
+
+MutantKit 1.4.0 的補充計畫已依原始位元組、修改位置、測試範圍和修改後的完整檔案雜湊核對。手寫變更與工具候選若修改後內容相同，只執行一次。使用相同版本工具可重新產生計畫並核對這版附帶的清單。
+
+```sh
+mutantkit plan --project-root "$PWD" --config scripts/quality/mutantkit.yml --output "$WORK/plan.json"
+python3 scripts/quality/mutantkit.py . "$WORK/plan.json" scripts/quality/mutantkit.json
+```
+
+每一個等價判定都保留存活結果和獨立論證，見 [equivalent.json](../scripts/quality/equivalent.json)。只有檔案、前後 SHA-256、異變 ID 和指定測試全部相符，且新版原始日誌也顯示測試完整執行並通過時才採認。報告另列存活和等價數，兩者均不列入斷言攔截數。其餘存活項會讓發行驗收失敗。
 
 每項測試的分組如下。
 
@@ -122,7 +134,7 @@ python3 scripts/quality/results.py "$WORK/qa"
 | `swift` | 述詞和狀態轉換、收據、修復、回放、環形歷史、CPU 回退、偏好和管理頁 |
 | `naki` | 額外的宿主整合測試，包含引擎選擇、時序、建議、授權邊界和複盤 |
 
-驗證 Naki 時，請使用發行版本對應的宿主原始碼與 `Package.resolved` 中確切的 SDK commit。本版 SDK 請取出 `v0.2.0`，不要停留在後續新增清單和報告的 commit。Naki 專案按 `Package.resolved` 取得三個套件。腳本檢查每個 checkout 的 commit 和工作樹，也核對 SDK 的 HEAD。它保留原本的遠端依賴設定，只在隔離副本中設定獨立的測試模型、偏好和鑰匙圈服務，使用錄影與合成事件。
+驗證 Naki 時，請使用發行版本對應的宿主原始碼與 `Package.resolved` 中確切的 SDK commit。本版 SDK 請取出 `v0.2.1`，不要停留在後續新增清單和報告的 commit。Naki 專案按 `Package.resolved` 取得三個套件。腳本檢查每個 checkout 的 commit 和工作樹，也核對 SDK 的 HEAD。它保留原本的遠端依賴設定，只在隔離副本中設定獨立的測試模型、偏好和鑰匙圈服務，使用錄影與合成事件。
 
 ```sh
 APP=/path/to/Naki
