@@ -8,6 +8,37 @@ enum ModelLabels {
     }
 }
 
+/// Shared by the standalone manager and a host's device picker. A broken
+/// preferences file never prompts the user to download a model again.
+@MainActor
+public struct MiaiPreferenceNotice: View {
+    @Environment(\.locale) private var locale
+    @ObservedObject private var library: MiaiLibrary
+
+    public init(library: MiaiLibrary) { self.library = library }
+
+    private func label(_ key: String) -> String { ModelLabels.text(key, locale: locale) }
+
+    public var body: some View {
+        if library.settingsFailed {
+            Text(label("preferencesIssue"))
+                .foregroundStyle(.red)
+                .accessibilityIdentifier("miai-preferences-issue")
+        }
+        if let problem = library.problem {
+            Text(verbatim: problem).foregroundStyle(.secondary).textSelection(.enabled)
+        }
+        if library.canRepairPreferences {
+            Button(label("repairPreferences")) { library.repairPreferences() }
+                .accessibilityIdentifier("miai-repair-preferences")
+        }
+        if let preserved = library.preserved {
+            Text(verbatim: label("savedPreferences") + " " + preserved.path)
+                .textSelection(.enabled).accessibilityIdentifier("miai-preferences-backup")
+        }
+    }
+}
+
 /// The host shares its library with the outer model pickers. Opening this page
 /// refreshes metadata only. Each transfer must originate in a row action.
 @MainActor
@@ -32,6 +63,7 @@ public struct MiaiModelSettings: View {
 
     public var body: some View {
         Form {
+            MiaiPreferenceNotice(library: state)
             Section {
                 if state.refreshing {
                     ProgressView(label("refreshing"))

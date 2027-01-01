@@ -34,3 +34,6 @@
 "more" = "추가 작업";
 "redownload" = "다시 다운로드";
 "done" = "완료";
+"preferencesIssue" = "연산 장치 설정을 읽을 수 없습니다. 다운로드한 모델에는 영향이 없습니다.";
+"repairPreferences" = "원본을 백업하고 자동으로 복원";
+"savedPreferences" = "기존 설정 백업 위치";

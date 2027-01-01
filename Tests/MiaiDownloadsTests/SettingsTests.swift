@@ -20,6 +20,9 @@ final class SettingsTests: XCTestCase {
         let store = try MiaiModelStore(directory: root)
         let state = MiaiLibrary(store: store)
         XCTAssertTrue(state.assets.isEmpty)
+        XCTAssertFalse(state.refreshFailed)
+        XCTAssertFalse(state.settingsFailed)
+        XCTAssertFalse(state.canRepairPreferences)
         XCTAssertEqual(state.installedCount, 0)
         XCTAssertFalse(state.inspecting)
         XCTAssertTrue(state.installed(players: 4).isEmpty)
@@ -36,7 +39,9 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(relaunched.settingsFailed)
         XCTAssertNotNil(relaunched.problem)
         XCTAssertEqual(try Data(contentsOf: url), invalid)
+        XCTAssertTrue(relaunched.canRepairPreferences)
         relaunched.change(.cpuOnly)
+        XCTAssertFalse(relaunched.canRepairPreferences)
         XCTAssertFalse(relaunched.settingsFailed)
         XCTAssertNil(relaunched.problem)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(relaunched.preserved)), invalid)
@@ -117,8 +122,12 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(state.installed(players: 3), [item])
         XCTAssertTrue(state.installed(players: 4).isEmpty)
         state.change(.cpuOnly)
-        let selection = try await state.verifySelection(item)
-        XCTAssertEqual(selection, item)
+        do {
+            let selection = try await state.verifySelection(item)
+            XCTAssertEqual(selection, item)
+        } catch let error as MiaiError {
+            return XCTFail("The verified installed model should be selectable. \(error)")
+        }
         await state.waitUntilIdle()
         let cancelled = Task { @MainActor in try await state.verifySelection(item) }
         cancelled.cancel()
@@ -332,5 +341,135 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(state.assets, [updated, changed])
         XCTAssertNil(state.row(c).status)
         await state.waitUntilIdle()
+    }
+}
+extension SettingsTests {
+    @MainActor
+    func testInvalidPreferencesDoNotMislabelAnInstalledModel() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = try MiaiModelStore(directory: dir)
+        let source = try mirror()
+        try await store.refreshCatalog(from: source)
+        let library = MiaiLibrary(store: store)
+        await library.waitUntilIdle()
+        let item = try XCTUnwrap(library.assets.first)
+        library.install(item, from: source)
+        await library.waitUntilIdle()
+        XCTAssertEqual(library.installedCount, 1)
+        let file = dir.appendingPathComponent("preferences.json")
+        let bytes = Data([255, 0, 1])
+        try bytes.write(to: file)
+        library.refresh()
+        await library.waitUntilIdle()
+        XCTAssertTrue(library.settingsFailed)
+        XCTAssertEqual(library.preferences.hardware, .all)
+        XCTAssertEqual(library.row(item).installed, item)
+        do {
+            _ = try await library.verifySelection(item)
+            XCTFail("The library must surface the preferences error")
+        } catch {
+            XCTAssertEqual(error as? MiaiError, .unreadablePreferences)
+        }
+        XCTAssertEqual(try Data(contentsOf: file), bytes)
+        XCTAssertNil(library.preserved)
+        XCTAssertTrue(library.canRepairPreferences)
+        library.repairPreferences()
+        XCTAssertFalse(library.settingsFailed)
+        XCTAssertFalse(library.canRepairPreferences)
+        XCTAssertNil(library.problem)
+        XCTAssertEqual(library.preferences.hardware, .all)
+        XCTAssertEqual(try store.preferences().hardware, .all)
+        let backup = try XCTUnwrap(library.preserved)
+        XCTAssertEqual(try Data(contentsOf: backup), bytes)
+        library.repairPreferences()
+        XCTAssertEqual(library.preserved, backup)
+        let active = try await library.verifySelection(item)
+        XCTAssertEqual(active, item)
+        await library.waitUntilIdle()
+        XCTAssertEqual(library.installedCount, 1)
+    }
+}
+extension SettingsTests {
+    @MainActor
+    func testPreferenceRepairRespectsBusyUnsafeAndAlreadyRepairedFiles() async throws {
+        let fs = FileManager.default
+        let folder = fs.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fs.removeItem(at: folder) }
+        let store = try MiaiModelStore(directory: folder)
+        try store.savePreferences(.init(hardware: .cpuOnly))
+        let file = folder.appendingPathComponent("preferences.json")
+        let raw = Data([0])
+        try raw.write(to: file)
+        let state = MiaiLibrary(store: store)
+        XCTAssertTrue(state.canRepairPreferences)
+        let writer = try Lease(folder, exclusive: true)
+        state.repairPreferences()
+        writer.release()
+        XCTAssertNotNil(state.problem)
+        XCTAssertNil(state.preserved)
+        XCTAssertEqual(try Data(contentsOf: file), raw)
+        XCTAssertTrue(state.settingsFailed)
+        XCTAssertTrue(state.canRepairPreferences)
+        let backup = try XCTUnwrap(store.savePreferences(.init(hardware: .cpuAndGPU)))
+        state.repairPreferences()
+        XCTAssertEqual(try store.preferences().hardware, .cpuAndGPU)
+        XCTAssertEqual(state.preferences.hardware, .cpuAndGPU)
+        XCTAssertNil(state.problem)
+        XCTAssertFalse(state.canRepairPreferences)
+        XCTAssertFalse(state.settingsFailed)
+        XCTAssertNil(state.preserved)
+        try fs.removeItem(at: file)
+        try fs.createSymbolicLink(at: file, withDestinationURL: backup)
+        state.refresh()
+        await state.waitUntilIdle()
+        XCTAssertTrue(state.settingsFailed)
+        XCTAssertFalse(state.canRepairPreferences)
+        state.repairPreferences()
+        XCTAssertTrue(state.settingsFailed)
+        XCTAssertEqual(try fs.destinationOfSymbolicLink(atPath: file.path), backup.path)
+        XCTAssertEqual(try Data(contentsOf: backup), raw)
+        XCTAssertEqual(try fs.contentsOfDirectory(atPath: folder.path).count, 2)
+    }
+
+    func testRepairLabelsInEverySupportedLocale() {
+        for key in ["preferencesIssue", "repairPreferences", "savedPreferences"] {
+            let translations = ["en", "ja", "ko", "zh-Hans", "zh-Hant"].map {
+                ModelLabels.text(key, locale: Locale(identifier: $0))
+            }
+            XCTAssertEqual(Set(translations).count, 5)
+            XCTAssertFalse(translations.contains(key))
+        }
+    }
+}
+extension SettingsTests {
+    @MainActor
+    func testPreferenceFlagsAtFirstObservationAndAfterInspection() async throws {
+        let fs = FileManager.default
+        let dir = fs.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fs.removeItem(at: dir) }
+        let store = try MiaiModelStore(directory: dir)
+        let file = dir.appendingPathComponent("preferences.json")
+        for mode in ["absent", "valid", "malformed", "unsafe"] {
+            switch mode {
+            case "valid": try store.savePreferences(.init(hardware: .cpuOnly))
+            case "malformed": try Data([0]).write(to: file)
+            case "unsafe": try Data(repeating: 0, count: 65_537).write(to: file)
+            default: break
+            }
+            let initial = try? Data(contentsOf: file)
+            let library = MiaiLibrary(store: store)
+            func check() {
+                XCTAssertEqual(library.settingsFailed, ["malformed", "unsafe"].contains(mode), mode)
+                XCTAssertEqual(library.canRepairPreferences, mode == "malformed", mode)
+                XCTAssertEqual(library.problem != nil, library.settingsFailed, mode)
+                XCTAssertEqual(library.preferences.hardware, mode == "valid" ? .cpuOnly : .all, mode)
+                XCTAssertNil(library.preserved)
+                XCTAssertEqual(try? Data(contentsOf: file), initial, mode)
+            }
+            check()
+            await library.waitUntilIdle()
+            check()
+        }
     }
 }

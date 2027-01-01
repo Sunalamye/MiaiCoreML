@@ -52,6 +52,15 @@ extension MiaiModelStore {
     /// file alongside the new settings, and return the backup URL to the caller.
     @discardableResult
     public func savePreferences(_ value: MiaiPreferences) throws -> URL? {
+        try writePreferences(value).backup
+    }
+
+    /// A stale repair button must not overwrite settings already fixed by another window.
+    package func repairPreferences() throws -> (value: MiaiPreferences, backup: URL?) {
+        try writePreferences(nil)
+    }
+
+    private func writePreferences(_ replacement: MiaiPreferences?) throws -> (value: MiaiPreferences, backup: URL?) {
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try checkRoot()
@@ -59,13 +68,15 @@ extension MiaiModelStore {
         defer { lease.release() }
         var preserved: URL?
         do {
-            _ = try preferences()
+            let existing = try preferences()
+            if replacement == nil { return (existing, nil) }
         } catch is DecodingError {
             let backup = directory.appendingPathComponent("Preserved-preferences-" + UUID().uuidString + ".json")
             try FileManager.default.copyItem(at: preferencesURL, to: backup)
             preserved = backup
         }
+        let value = replacement ?? MiaiPreferences()
         try JSONEncoder().encode(value).write(to: preferencesURL, options: .atomic)
-        return preserved
+        return (value, preserved)
     }
 }

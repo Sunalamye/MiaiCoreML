@@ -34,3 +34,6 @@
 "more" = "更多操作";
 "redownload" = "重新下載";
 "done" = "完成";
+"preferencesIssue" = "無法讀取運算裝置設定。已下載的模型不受影響。";
+"repairPreferences" = "保留原檔並恢復自動";
+"savedPreferences" = "原設定已保留於";

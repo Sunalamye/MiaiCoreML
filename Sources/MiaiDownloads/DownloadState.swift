@@ -60,6 +60,7 @@ public final class MiaiLibrary: ObservableObject {
     @Published public private(set) var refreshing = false
     @Published public private(set) var refreshFailed = false
     @Published public private(set) var settingsFailed = false
+    @Published public private(set) var canRepairPreferences = false
     @Published public private(set) var preferences = MiaiPreferences()
     @Published public private(set) var problem: String?
     @Published public private(set) var preserved: URL?
@@ -116,9 +117,11 @@ public final class MiaiLibrary: ObservableObject {
         do {
             preferences = try store.preferences()
             settingsFailed = false
+            canRepairPreferences = false
             problem = nil
         } catch {
             settingsFailed = true
+            canRepairPreferences = error is DecodingError
             problem = error.localizedDescription
         }
         inspection = Task { [weak self, store, assets] in
@@ -152,13 +155,28 @@ public final class MiaiLibrary: ObservableObject {
             preserved = try store.savePreferences(next)
             preferences = next
             settingsFailed = false
+            canRepairPreferences = false
+        } catch { problem = error.localizedDescription }
+    }
+
+    /// User initiated. Keep an exact copy before restoring automatic device selection.
+    public func repairPreferences() {
+        guard canRepairPreferences else { return }
+        do {
+            let repaired = try store.repairPreferences()
+            preferences = repaired.value
+            preserved = repaired.backup
+            settingsFailed = false
+            canRepairPreferences = false
+            problem = nil
         } catch { problem = error.localizedDescription }
     }
 
     /// Only a host selection calls this. Installation alone never activates a model.
     public func verifySelection(_ installed: MiaiDownload) async throws -> MiaiDownload {
         let id = installed.modelID
-        guard !settingsFailed, !working(id), inspections[id]?.installed == installed else {
+        guard !settingsFailed else { throw MiaiError.unreadablePreferences }
+        guard !working(id), inspections[id]?.installed == installed else {
             throw MiaiError.notInstalled
         }
         defer { refresh() }

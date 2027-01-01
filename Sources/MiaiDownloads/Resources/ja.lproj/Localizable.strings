@@ -34,3 +34,6 @@
 "more" = "その他の操作";
 "redownload" = "再ダウンロード";
 "done" = "完了";
+"preferencesIssue" = "計算デバイスの設定を読み込めません。ダウンロード済みのモデルに影響はありません。";
+"repairPreferences" = "元の設定を保存して自動に戻す";
+"savedPreferences" = "元の設定の保存先";

@@ -53,6 +53,7 @@ public enum MiaiProgress: Sendable, Equatable {
 }
 
 public enum MiaiError: Error, LocalizedError, Equatable, Sendable {
+    case unreadablePreferences
     case invalidSignature, incompatibleCatalog, staleCatalog, missingCatalog, catalogChanged
     case invalidCatalog, invalidURL, busy, damaged, notInstalled, badDigest, sizeMismatch
     case response(Int), invalidArchive, wrongModel, invalidFrame, invalidOutput, unsafeDirectory
@@ -69,6 +70,7 @@ public enum MiaiError: Error, LocalizedError, Equatable, Sendable {
         case .busy: return "Another operation is using this model."
         case .damaged: return "Model installation is incomplete or damaged."
         case .notInstalled: return "Download this model first."
+        case .unreadablePreferences: return "Cannot read device preferences. Check the settings before selecting a model."
         case .badDigest: return "SHA-256 mismatch. The archive was not opened."
         case .sizeMismatch: return "Unexpected download size."
         case .response(let code): return "Download failed with HTTP \(code)."

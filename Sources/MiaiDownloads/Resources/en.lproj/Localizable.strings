@@ -34,3 +34,6 @@
 "more" = "More actions";
 "redownload" = "Download again";
 "done" = "Done";
+"preferencesIssue" = "Device preferences could not be read. Your downloaded models are unchanged.";
+"repairPreferences" = "Keep a backup and restore Automatic";
+"savedPreferences" = "Original preferences saved at";
